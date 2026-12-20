@@ -1,4 +1,12 @@
 
+## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (PNO page from CFK; #74 live)
+
+**Changed:** PR #74 merged on Duncan's "Publish and fix PNO" and is live (verified, see DEPLOYED.md). Why the old camps never dropped off: the Oct 21 filter only ran at build time and nothing ever rebuilt the site on a schedule (0 GitHub Actions workflows, no Vercel deploy hooks or crons; every Production deploy was a merge, last Nov 19). WIS only covered the CFK site and was shut down Dec 1.
+`/parents-night-out` now gets the same fix: the featured evening is the next CFK evening event (`renderEveningFeature`), refreshed in the browser from `/api/upcoming-camps`; with none upcoming it shows "Next Parents’ Night Out — the next date is coming soon". Flyers are keyed by CFK camp id (46 Pajama Jam, 44 Heroes & Ninjas); otherwise the generic glow photo. Pajama Jam-specific FAQ and CTA made generic. `/camps` evening line now uses the cleaned title.
+**Evidence:** tests 8/8; build OK with no env and with a mock CFK (future PNO renders with flyer, Event JSON-LD, $40.80 sibling); verify-dist + check:redirects OK.
+**Live vs committed:** #74 live. PNO change: PR, then merge on Duncan's approval (same message).
+**Not touched:** `/open-play` "What's on" list (November items, Pajama Jam line).
+
 ## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (camps list from CFK, draft PR)
 
 **Why:** Live `/camps` still listed Thanksgiving Break Camp (Nov 23–25) as the next camp on Dec 19 and had no Winter Break Camp, while BIM's Dec 18 Facebook post sent families to the site for Winter Camp. Cause: `upcomingCamps` was a hand-typed array filtered by `Date.now()` at build time, and the last build was Nov 19 (PR #73). The Pajama Jam (Dec 12) line on `/camps` was stale the same way.

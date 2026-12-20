@@ -27,6 +27,7 @@ export const CAMP_SELECT = [
   'sessions:form_config->sessions',
   'daily_rate:form_config->pricing->>base_daily_rate',
   'weekly_rate:form_config->pricing->>weekly_rate',
+  'sibling_pct:form_config->pricing->sibling_discount->>value',
 ].join(',')
 
 /** Fetch the active camp rows from the CFK Supabase project (publishable key; camps are publicly readable). */
@@ -185,6 +186,7 @@ export function upcomingFromRows(rows, now = Date.now()) {
       ages: formatAges(row.age_range),
       priceText,
       price: row.mode === 'weeks' ? null : Number(row.daily_rate) || null,
+      siblingPct: Number(row.sibling_pct) || null,
       blurb: cleanText(row.description),
       url: `${CFK_CAMP_URL}/${row.id}`,
     }
@@ -224,5 +226,46 @@ export function renderEveningNote(evenings) {
   const next = evenings[0]
   if (!next) return `Looking for an evening out? See <a href="/parents-night-out">Parents’ Night Out</a>.`
   const when = LONG.format(new Date(`${next.firstDate}T12:00:00Z`))
-  return `Looking for an evening out? <a href="${esc(next.url)}" target="_blank" rel="noopener noreferrer">${esc(next.title)}</a> is on ${esc(when)}. More about <a href="/parents-night-out">Parents’ Night Out</a>.`
+  return `Looking for an evening out? <a href="${esc(next.url)}" target="_blank" rel="noopener noreferrer">${esc(eveningTitle(next.title))}</a> is on ${esc(when)}. More about <a href="/parents-night-out">Parents’ Night Out</a>.`
+}
+
+/** "Parents' Night out - Pajama Jam" → "Pajama Jam – Parents’ Night Out". Other titles are left as CFK wrote them. */
+export function eveningTitle(title) {
+  const m = /^\s*Parents[’']?\s*Night\s*Out\s*[-–:]\s*(.+?)\s*$/i.exec(String(title || ''))
+  return m ? `${m[1]} – Parents’ Night Out` : String(title || '').trim()
+}
+
+/**
+ * The featured evening block on /parents-night-out: the next evening event from CFK, or a
+ * "next date coming soon" block when CFK has none. Used by the build and by the browser refresh.
+ */
+export function renderEveningFeature(next) {
+  if (!next) {
+    return (
+      `<h2>Next Parents’ Night Out</h2>` +
+      `<p>The next date is coming soon. Each evening has its own theme, posted at Camps for Kids Idaho when registration opens.</p>` +
+      `<ul class="bullets"><li><strong>Usually:</strong> 5:00–9:00 PM for ages 4–11, with dinner included</li>` +
+      `<li><strong>Questions:</strong> call <a href="tel:+12083810587">(208) 381-0587</a></li></ul>` +
+      `<div class="stub-actions"><a class="btn-primary" href="${CFK_CAMP_URL}" target="_blank" rel="noopener noreferrer">See dates at Camps for Kids Idaho</a></div>`
+    )
+  }
+  const when = LONG.format(new Date(`${next.firstDate}T12:00:00Z`))
+  const more = next.dayCount > 1 ? ` (and ${next.dayCount - 1} more ${next.dayCount === 2 ? 'date' : 'dates'})` : ''
+  let cost = next.priceText ? esc(next.priceText) : ''
+  if (cost && next.price && next.siblingPct) {
+    const sib = Math.round(next.price * (100 - next.siblingPct)) / 100
+    cost += `; ${esc(next.siblingPct)}% sibling discount (${esc(money(sib))} per additional sibling)`
+  }
+  const items = [
+    `<li><strong>Date:</strong> ${esc(when)}${esc(more)}</li>`,
+    `<li><strong>Time:</strong> ${esc(next.time)}</li>`,
+    next.ages ? `<li><strong>For:</strong> ages ${esc(next.ages)}</li>` : '',
+    cost ? `<li><strong>Cost:</strong> ${cost}</li>` : '',
+  ].join('')
+  return (
+    `<h2>${esc(eveningTitle(next.title))}</h2>` +
+    (next.blurb ? `<p>${esc(next.blurb)}</p>` : '') +
+    `<ul class="bullets">${items}</ul>` +
+    `<div class="stub-actions"><a class="btn-primary" href="${esc(next.url)}" target="_blank" rel="noopener noreferrer">Register for this evening</a></div>`
+  )
 }
