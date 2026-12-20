@@ -22,10 +22,19 @@ export const CALENDAR_WARNING_DAYS = 120
 const DAY = 86400000
 const shift = (ymd, days) => new Date(Date.parse(`${ymd}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10)
 
-/** Days from `now` until the last listed school year's last day (negative once it has passed). */
+const BOISE_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Boise', year: 'numeric', month: '2-digit', day: '2-digit' })
+/** Today's calendar date in Boise (YYYY-MM-DD), whatever time of day or server time zone. */
+export const boiseToday = (now = Date.now()) => BOISE_DAY.format(new Date(now))
+
+/** Whole Boise calendar days from today until the last listed school year's last day (negative once it has passed). */
 export function daysOfCalendarLeft(years = BOISE_SCHOOL_YEARS, now = Date.now()) {
   const last = years.map((y) => y.lastDay).sort().pop()
-  return Math.floor((Date.parse(`${last}T12:00:00Z`) - now) / DAY)
+  return Math.round((Date.parse(`${last}T12:00:00Z`) - Date.parse(`${boiseToday(now)}T12:00:00Z`)) / DAY)
+}
+
+/** True from CALENDAR_WARNING_DAYS (inclusive) before the last listed school day: time to add the next year. */
+export function calendarNeedsUpdate(years = BOISE_SCHOOL_YEARS, now = Date.now()) {
+  return daysOfCalendarLeft(years, now) <= CALENDAR_WARNING_DAYS
 }
 
 const FALL_WINTER_SPEC = [
@@ -67,7 +76,7 @@ export function openPlayHoursSpec(years = BOISE_SCHOOL_YEARS) {
 export const OPEN_PLAY_HOURS_SPEC = openPlayHoursSpec()
 
 // Loud reminder in every build once the calendar is close to running out (does not fail the build).
-if (daysOfCalendarLeft() < CALENDAR_WARNING_DAYS) {
+if (calendarNeedsUpdate()) {
   console.warn(
     `[school-calendar] Only ${daysOfCalendarLeft()} days left on the Boise School District calendar in src/lib/school-calendar.js. Add the next school year from boiseschools.org.`,
   )

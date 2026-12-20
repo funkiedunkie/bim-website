@@ -13,7 +13,7 @@ const title = 'Kids Camps in Boise | Summer & Holiday | Bodies in Motion'
 const description =
   'Summer, no-school and holiday day camps in Boise, ID for ages 4–12 at Bodies in Motion. 9 am–3 pm with before and after care. Register online.'
 
-import { fetchCampRows, upcomingFromRows, renderCampCards, renderEveningNote } from '../lib/upcoming-camps.js'
+import { fetchCampRows, upcomingFromRows, renderCampCards, renderEveningNote, campEvents } from '../lib/upcoming-camps.js'
 
 // Upcoming camp days come from the Camps for Kids Idaho app (source of truth for dates and prices), never a
 // hand-typed list: a hardcoded list filtered at build time is how this page kept showing Thanksgiving Break
@@ -82,20 +82,16 @@ const faq: FaqItem[] = [
   },
 ]
 
-// One Event per stretch of consecutive camp days, so search engines don't read the holidays in between as camp days.
-const extraJsonLd = upcoming.flatMap((c) =>
-  c.runs.map((r) =>
-    eventSchema({
-      name: c.title,
-      description: `${c.blurb} Ages ${c.ages}, ${c.time}. All dates: ${c.dateText}.`,
-      startDate: r.startIso,
-      endDate: r.endIso,
-      url: c.url,
-      price: c.price ? String(c.price) : '',
-      typicalAgeRange: c.ages.replace('–', '-'),
-    }),
-  ),
-)
+// One Event per weekly session or per stretch of consecutive camp days, so search engines don't read holidays
+// (or the gap between two sessions) as camp days. Each Event carries its own price, or no offer at all when CFK
+// has none. The events live in #camp-events in the page body and the browser rewrites them from the same
+// /api/upcoming-camps data as the cards, so they never outlive the camps they describe.
+const { name: _n, description: _d, startDate: _s, endDate: _e, offers: _o, typicalAgeRange: _t, ...eventBase } = eventSchema({
+  name: '', description: '', startDate: '', endDate: '', url: '', price: '', typicalAgeRange: '',
+})
+const jsonForScript = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
+const campEventsJson = jsonForScript(campEvents(upcoming, eventBase))
+const eventBaseJson = jsonForScript(eventBase)
 
 const proofCampLife = [
   {
@@ -131,7 +127,6 @@ const browseGallery = [
   ctaHeading="Ready to pick a camp?"
   ctaText="Register through Camps for Kids Idaho, or call us at (208) 381-0587."
   faq={faq}
-  extraJsonLd={extraJsonLd}
 >
   <section class="section">
     <div class="section__inner prose">
@@ -179,6 +174,8 @@ const browseGallery = [
     <div class="section__inner prose">
       <h2>Upcoming camp days</h2>
       <div id="camp-days" set:html={campListHtml} />
+      <script is:inline type="application/ld+json" id="camp-events" set:html={campEventsJson} />
+      <script is:inline type="application/json" id="camp-event-base" set:html={eventBaseJson} />
       <p class="camp-note">
         Camp dates change every season. Only dates that have not happened yet are listed here; see{' '}
         <a href={LINKS.camps} target="_blank" rel="noopener noreferrer">Camps for Kids Idaho</a> for the full, current list.{' '}
@@ -235,10 +232,13 @@ const browseGallery = [
 
 <script>
   // Refresh the camp list from CFK on every visit, so it stays current between deploys.
-  import { renderCampCards, renderEveningNote } from '../lib/upcoming-camps.js'
+  import { renderCampCards, renderEveningNote, campEvents } from '../lib/upcoming-camps.js'
 
   const list = document.getElementById('camp-days')
   const evening = document.getElementById('camp-evening')
+  const events = document.getElementById('camp-events')
+  const base = JSON.parse(document.getElementById('camp-event-base')?.textContent || '{}')
+  const toJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
 
   async function refresh() {
     if (!list || !evening) return
@@ -247,6 +247,7 @@ const browseGallery = [
       const d = await r.json()
       if (!r.ok || !d.ok) throw new Error(d.message || `HTTP ${r.status}`)
       list.innerHTML = renderCampCards(d.camps)
+      if (events) events.textContent = toJson(campEvents(d.camps, base))
       evening.innerHTML = renderEveningNote(d.evenings)
     } catch {
       // Live data unavailable: keep what the build rendered, minus anything that has already ended.
@@ -256,6 +257,14 @@ const browseGallery = [
       })
       if (list.querySelector('.camp-list') && !list.querySelector('[data-ends]')) list.innerHTML = renderCampCards([])
       if (evening.dataset.ends && now >= Number(evening.dataset.ends)) evening.innerHTML = renderEveningNote([])
+      if (events) {
+        try {
+          const kept = JSON.parse(events.textContent || '[]').filter((e: { endDate?: string }) => !e.endDate || Date.parse(e.endDate) > now)
+          events.textContent = toJson(kept)
+        } catch {
+          events.textContent = '[]'
+        }
+      }
     }
   }
 

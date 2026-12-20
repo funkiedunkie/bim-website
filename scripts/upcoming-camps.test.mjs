@@ -128,9 +128,9 @@ test('camp cards show CFK add-on prices and sibling discount, and hide toggled-o
 test('runs split camp days at gaps, and past no-after-care dates drop off', () => {
   let { camps } = upcomingFromRows(rows, at('2026-12-19T12:00:00-07:00'))
   assert.deepEqual(camps[0].runs, [
-    { startIso: '2026-12-21T09:00:00-07:00', endIso: '2026-12-24T15:00:00-07:00' },
-    { startIso: '2026-12-28T09:00:00-07:00', endIso: '2026-12-31T15:00:00-07:00' },
-    { startIso: '2027-01-04T09:00:00-07:00', endIso: '2027-01-04T15:00:00-07:00' },
+    { startIso: '2026-12-21T09:00:00-07:00', endIso: '2026-12-24T15:00:00-07:00', price: 87 },
+    { startIso: '2026-12-28T09:00:00-07:00', endIso: '2026-12-31T15:00:00-07:00', price: 87 },
+    { startIso: '2027-01-04T09:00:00-07:00', endIso: '2027-01-04T15:00:00-07:00', price: 87 },
   ])
   ;({ camps } = upcomingFromRows(rows, at('2026-12-26T12:00:00-07:00')))
   assert.deepEqual(camps[0].addOns.noAfterCareDates, ['2026-12-31'])
@@ -149,4 +149,32 @@ test('weekly camps: gaps between sessions are not shown as camp, and elapsed day
   ;({ camps } = upcomingFromRows([summer], at('2027-06-16T16:00:00-06:00')))
   assert.equal(camps[0].dateText, 'June 17–18 and June 28 – July 2, 2027, 2 weeks')
   assert.equal(camps[0].runs[0].startIso, '2027-06-17T09:00:00-06:00')
+})
+
+test('Codex #1: adjacent weekly sessions stay separate (one range and one run per session)', () => {
+  const summer = { id: 52, title: 'Summer Camp 2027', time_slot: '9:00 AM - 3:00 PM', age_range: '4 - 12 Years', mode: 'weeks', weekly_rate: '370',
+    sessions: [
+      { start_date: '2027-06-14', end_date: '2027-06-20', price: 370 },
+      { start_date: '2027-06-21', end_date: '2027-06-27', price: 470 },
+    ] }
+  const { camps } = upcomingFromRows([summer], at('2027-06-01T12:00:00-06:00'))
+  assert.equal(camps[0].dateText, 'June 14–20 and June 21–27, 2027, 2 weeks')
+  assert.equal(camps[0].runs.length, 2)
+  assert.deepEqual(camps[0].runs.map((r) => r.price), [370, 470])
+})
+
+test('Codex #4: per-run numeric price; weekly session without a price falls back to weekly_rate, else omitted', async () => {
+  const { campEvents } = await import('../src/lib/upcoming-camps.js')
+  const summer = { id: 53, title: 'Summer', time_slot: null, age_range: '4 - 12 Years', mode: 'weeks', weekly_rate: null,
+    sessions: [{ start_date: '2027-06-14', end_date: '2027-06-18', price: 470 }, { start_date: '2027-06-21', end_date: '2027-06-25' }] }
+  const { camps } = upcomingFromRows([summer, rows[3]], at('2027-06-01T12:00:00-06:00'))
+  const base = { '@context': 'https://schema.org', '@type': 'Event', location: { name: 'BIM' } }
+  const events = campEvents(camps, base)
+  assert.equal(events.length, 2)
+  assert.deepEqual(events[0].offers, { '@type': 'Offer', url: 'https://www.campsforkidsidaho.com/camp/53', price: '470', priceCurrency: 'USD' })
+  assert.equal(events[1].offers, undefined)
+  assert.equal(events[0].location.name, 'BIM')
+  const winter = campEvents(upcomingFromRows(rows, at('2026-12-19T12:00:00-07:00')).camps, base)
+  assert.equal(winter.length, 3)
+  assert.ok(winter.every((e) => e.offers.price === '87'))
 })

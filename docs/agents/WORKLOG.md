@@ -1,4 +1,10 @@
 
+## 2026-12-20 — Claude Code — `claude/project-thread-v2wbsv` (Codex re-review of #78)
+
+**Changed (Codex re-review Duncan pasted Dec 20), tests written first and seen failing:** (1) weekly camps keep each session: adjacent weeks stay two date ranges and two Events (`runs` built per session, not merged by `dateRuns`). (2) `/camps` Event JSON-LD moved out of the build-only head into `#camp-events` in the page body; the browser rewrites it from `/api/upcoming-camps` with the cards, and on fetch failure drops events whose end has passed. (3) school-calendar warning counts whole Boise calendar days and fires at <= 120 (`calendarNeedsUpdate`; tests at 121/120/119 and around midnight MST). (4) each Event carries its own session/day price; no offer when CFK has none.
+**Evidence:** 19/19 tests; build, verify-dist, check:redirects OK.
+**Live vs committed:** PR only (preview); not published, waiting on Duncan.
+
 ## 2026-12-20 — Claude Code — `claude/project-thread-v2wbsv` (Codex review 13–15 on the live site)
 
 **Changed (Codex review Duncan pasted Dec 20):** 13 (after care on early-close days) was already covered on this branch by the `no_after_care_dates` note. 14: weekly camps now list each session's remaining days (`formatDateRuns` over real days, no span across gaps, elapsed days of a running week dropped; JSON-LD runs follow). 15: school calendar moved to `src/lib/school-calendar.js` with `scripts/school-calendar.test.mjs`, which fails from 120 days before the last listed school year ends (and the build prints a warning); summer keeps the estimated end until the next row is added.
