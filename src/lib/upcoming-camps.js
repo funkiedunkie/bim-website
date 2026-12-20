@@ -28,6 +28,11 @@ export const CAMP_SELECT = [
   'daily_rate:form_config->pricing->>base_daily_rate',
   'weekly_rate:form_config->pricing->>weekly_rate',
   'sibling_pct:form_config->pricing->sibling_discount->>value',
+  'before_care:form_config->pricing->>before_camp_care',
+  'after_care:form_config->pricing->>after_camp_care',
+  'lunch_rate:form_config->pricing->>lunch_daily_rate',
+  'show_care:form_config->field_toggles->>show_extended_care',
+  'show_lunch:form_config->field_toggles->>show_lunch_options',
 ].join(',')
 
 /** Fetch the active camp rows from the CFK Supabase project (publishable key; camps are publicly readable). */
@@ -187,6 +192,12 @@ export function upcomingFromRows(rows, now = Date.now()) {
       priceText,
       price: row.mode === 'weeks' ? null : Number(row.daily_rate) || null,
       siblingPct: Number(row.sibling_pct) || null,
+      // Per-day add-ons, only when the camp offers them (CFK's toggles: missing/true = offered) and has a rate.
+      addOns: {
+        beforeCare: String(row.show_care) === 'false' ? null : Number(row.before_care) || null,
+        afterCare: String(row.show_care) === 'false' ? null : Number(row.after_care) || null,
+        lunch: String(row.show_lunch) === 'false' ? null : Number(row.lunch_rate) || null,
+      },
       blurb: cleanText(row.description),
       url: `${CFK_CAMP_URL}/${row.id}`,
     }
@@ -206,11 +217,22 @@ export function renderCampCards(camps) {
   }
   const cards = camps.map((c) => {
     const meta = [c.dateText, c.time, c.ages ? `Ages ${c.ages}` : null, c.priceText].filter(Boolean).map(esc).join(' · ')
+    const a = c.addOns || {}
+    const extras = [
+      a.beforeCare ? `before care (7:30–9:00 am) ${money(a.beforeCare)}` : null,
+      a.afterCare ? `after care (3:00–6:00 pm) ${money(a.afterCare)}` : null,
+      a.lunch ? `lunch ${money(a.lunch)}` : null,
+    ].filter(Boolean)
+    const addOnLine = [
+      extras.length ? `Optional, per day: ${extras.join(', ')}` : null,
+      c.siblingPct ? `${c.siblingPct}% off for each additional sibling` : null,
+    ].filter(Boolean).join('. ')
     const label = c.dayCount && c.dayCount > 1 ? 'Register for this camp' : c.dayCount === 1 ? 'Register for this camp day' : 'Register for this camp'
     return (
       `<li class="camp-card" data-ends="${c.endsAt}">` +
       `<h3>${esc(c.title)}</h3>` +
       `<p class="camp-card__meta">${meta}</p>` +
+      (addOnLine ? `<p class="camp-card__addons">${esc(addOnLine)}.</p>` : '') +
       (c.blurb ? `<p>${esc(c.blurb)}</p>` : '') +
       `<a class="btn-primary" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${label}</a>` +
       `</li>`
