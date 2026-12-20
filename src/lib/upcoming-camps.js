@@ -163,8 +163,9 @@ export function upcomingFromRows(rows, now = Date.now()) {
         (s) => s && s.start_date && s.end_date && now < ms(s.end_date, slot.end),
       )
       if (!sessions.length) continue
+      // Only the days of each session still to come, so an in-progress week doesn't list days already gone.
       for (const s of sessions) {
-        for (let d = s.start_date; d <= s.end_date; d = nextDay(d)) dates.push(d)
+        for (let d = s.start_date; d <= s.end_date; d = nextDay(d)) if (now < ms(d, slot.end)) dates.push(d)
       }
       endDate = sessions.map((s) => s.end_date).sort().pop()
       weekCount = sessions.length
@@ -188,10 +189,11 @@ export function upcomingFromRows(rows, now = Date.now()) {
       firstDate: dates[0],
       lastDate: endDate,
       dayCount: row.mode === 'weeks' ? null : dates.length,
-      // Weekly camps read as one span ("June 8 – August 14, 2027, 10 weeks"); day camps list their days.
+      // Real remaining ranges, never one span over gaps: weekly camps list each session's remaining days plus a week
+      // count ("June 14–18; June 28 – July 2, 2027, 2 weeks"); day camps list their days.
       dateText:
         row.mode === 'weeks'
-          ? `${formatDateRuns(spanDays(dates[0], endDate))}, ${weekCount} ${weekCount === 1 ? 'week' : 'weeks'}`
+          ? `${formatDateRuns(dates)}, ${weekCount} ${weekCount === 1 ? 'week' : 'weeks'}`
           : formatDateRuns(dates),
       startIso: isoAt(dates[0], slot.start),
       endIso: isoAt(endDate, slot.end),

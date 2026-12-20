@@ -53,7 +53,7 @@ test('weekly camps show their remaining span and lowest weekly price', () => {
       { start_date: '2027-06-21', end_date: '2027-06-25' },
     ] }
   const { camps } = upcomingFromRows([summer], at('2027-06-12T12:00:00-06:00'))
-  assert.equal(camps[0].dateText, 'June 14–25, 2027, 2 weeks')
+  assert.equal(camps[0].dateText, 'June 14–18 and June 21–25, 2027, 2 weeks')
   assert.equal(camps[0].priceText, 'from $370 per week')
 })
 
@@ -135,4 +135,18 @@ test('runs split camp days at gaps, and past no-after-care dates drop off', () =
   ;({ camps } = upcomingFromRows(rows, at('2026-12-26T12:00:00-07:00')))
   assert.deepEqual(camps[0].addOns.noAfterCareDates, ['2026-12-31'])
   assert.ok(renderCampCards(camps).includes('(not offered on Dec 31)'))
+})
+
+test('weekly camps: gaps between sessions are not shown as camp, and elapsed days of a running week drop off', () => {
+  const summer = { id: 51, title: 'Summer Camp 2027', time_slot: '9:00 AM - 3:00 PM', age_range: '4 - 12 Years', mode: 'weeks', weekly_rate: '370',
+    sessions: [
+      { start_date: '2027-06-14', end_date: '2027-06-18', price: 370 },
+      { start_date: '2027-06-28', end_date: '2027-07-02', price: 370 },
+    ] }
+  let { camps } = upcomingFromRows([summer], at('2027-06-10T12:00:00-06:00'))
+  assert.equal(camps[0].dateText, 'June 14–18 and June 28 – July 2, 2027, 2 weeks')
+  assert.equal(camps[0].runs.length, 2)
+  ;({ camps } = upcomingFromRows([summer], at('2027-06-16T16:00:00-06:00')))
+  assert.equal(camps[0].dateText, 'June 17–18 and June 28 – July 2, 2027, 2 weeks')
+  assert.equal(camps[0].runs[0].startIso, '2027-06-17T09:00:00-06:00')
 })
