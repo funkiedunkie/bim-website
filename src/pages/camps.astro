@@ -1,6 +1,5 @@
 ---
 import ActivityPage from '../layouts/ActivityPage.astro'
-import PriceTable from '../components/PriceTable.astro'
 import { LINKS, NAP, eventSchema, type FaqItem } from '../lib/site'
 import heroImg from '../assets/hero.png'
 import PhotoGallery from '../components/PhotoGallery.astro'
@@ -20,7 +19,8 @@ import { fetchCampRows, upcomingFromRows, renderCampCards, renderEveningNote } f
 // hand-typed list: a hardcoded list filtered at build time is how this page kept showing Thanksgiving Break
 // Camp after it ended and never showed Winter Break Camp (Dec 2026). The build renders what CFK has now; the
 // browser then refreshes it from /api/upcoming-camps so the list stays current between deploys.
-// See src/lib/upcoming-camps.js. Typical 2026 rates below are still reference copy, refreshed by hand.
+// See src/lib/upcoming-camps.js. Prices (camp rate, before/after care, lunch, sibling discount) come from CFK the
+// same way and show on each camp card; there is no hand-typed price table any more.
 let live: ReturnType<typeof upcomingFromRows> | null = null
 try {
   live = upcomingFromRows(await fetchCampRows(process.env.BIM_SUPABASE_URL, process.env.BIM_SUPABASE_ANON_KEY))
@@ -35,26 +35,14 @@ const campListHtml = live
 const eveningHtml = renderEveningNote(live?.evenings ?? [])
 const eveningEnds = live?.evenings[0]?.endsAt ?? ''
 
-const typicalRows = [
-  { label: 'Summer camp week (Monday–Friday)', price: '$370 / week', note: '2026 rate' },
-  { label: 'Specialty summer weeks', price: '$470 / week', note: '2026 rate' },
-  { label: 'One-day camps (no-school and holiday days)', price: '$84–$87 / day', note: '2026 rate' },
-]
-
-const careRows = [
-  { label: 'Before-camp care, 7:30–9:00 am', price: '$18 / day' },
-  { label: 'After-camp care, 3:00–6:00 pm', price: '$25 / day' },
-  { label: 'Optional lunch', price: '$6 / day' },
-]
-
 const faq: FaqItem[] = [
   {
     q: 'What kinds of camps does Bodies in Motion offer?',
-    a: 'We run week-long summer camps, one-day camps on no-school days, and holiday and break camps (for example Spring Break, winter break and Thanksgiving-week camp days) at our Boise facility. Each camp has its own theme; one-day camps in 2026 included Best of BIM, Nature Explorers, No School Fun Day and Thanksgiving Break Camp.',
+    a: 'We run week-long summer camps, one-day camps on no-school days, and holiday and break camps (for example Spring Break, winter break and Thanksgiving-week camp days) at our Boise facility. Each camp has its own theme; recent one-day and break camps have included Best of BIM, Nature Explorers, No School Fun Day, Thanksgiving Break Camp and Winter Break Camp.',
   },
   {
     q: 'What ages are camps for?',
-    a: 'Summer camp and Spring Break camp in 2026 were for ages 4 to 12. One-day camps are typically for ages 5 to 12 (Nature Explorers was ages 5 to 11), so check the age range listed for each camp when you register.',
+    a: 'Camps are for ages 4 to 12, and one-day camps are typically for ages 5 to 12. Each camp lists its own age range under Upcoming camp days and at registration.',
   },
   {
     q: 'What are the camp hours?',
@@ -62,15 +50,15 @@ const faq: FaqItem[] = [
   },
   {
     q: 'How much does extended care cost?',
-    a: 'In 2026, before-camp care (7:30–9:00 am) is $18 per day and after-camp care (3:00–6:00 pm) is $25 per day. Prices can change, so confirm them when you register.',
+    a: 'Before-camp care (7:30–9:00 am) and after-camp care (3:00–6:00 pm) are optional and priced per day. The current price for each camp is listed under Upcoming camp days on this page, pulled from Camps for Kids Idaho, and shown again at registration.',
   },
   {
     q: 'How much does camp cost?',
-    a: 'In 2026, summer camp weeks were $370 per week, with some specialty weeks at $470, and one-day camps were about $84 to $87 per day. These are 2026 rates and may change; the current price is always shown at registration on Camps for Kids Idaho.',
+    a: 'Summer camps are priced per week and one-day and break camps per day. The current price of every open camp is listed under Upcoming camp days on this page, pulled from Camps for Kids Idaho, where you register.',
   },
   {
     q: 'Is there a sibling discount?',
-    a: 'Yes. Camps for Kids Idaho applies a 10% sibling discount to camps (Parents’ Night Out has a 20% sibling discount). Ask us if you have questions about your total.',
+    a: 'Yes. Camps for Kids Idaho applies a sibling discount; the percentage for each camp is listed with it under Upcoming camp days. Ask us if you have questions about your total.',
   },
   {
     q: 'Who looks after the campers?',
@@ -78,7 +66,7 @@ const faq: FaqItem[] = [
   },
   {
     q: 'Is lunch provided?',
-    a: 'Optional lunch can be added for $6 per day when you register at Camps for Kids Idaho.',
+    a: 'Optional lunch can be added per day when you register at Camps for Kids Idaho, for camps that offer it. The price is listed with each camp under Upcoming camp days.',
   },
   {
     q: 'When is the next camp?',
@@ -152,7 +140,7 @@ const browseGallery = [
             structured, positive environment. Families come to us from Boise, Meridian and Garden City.
           </p>
           <ul class="bullets">
-            <li><strong>Summer camp:</strong> week-long sessions through the summer (Summer 2026 camp was ages 4–12). Our summer lineup includes a Learn to Ride camp.</li>
+            <li><strong>Summer camp:</strong> week-long sessions through the summer for ages 4–12. Our summer lineup includes a Learn to Ride camp.</li>
             <li><strong>No-school day camps:</strong> one-day camps when school is out, with group games like Capture the Flag, Pirate Tag, Z Tag and Speed Ball (ages 5–12).</li>
             <li><strong>Holiday and break camps:</strong> themed days for Spring Break, winter break and the Thanksgiving holiday, such as Thanksgiving Break Camp and Winter Break Camp.</li>
           </ul>
@@ -171,10 +159,10 @@ const browseGallery = [
       <h2>Camp hours and extended care</h2>
       <ul class="bullets">
         <li><strong>Camp day:</strong> Monday–Friday, 9:00 am–3:00 pm</li>
-        <li><strong>Before-camp care (optional):</strong> 7:30–9:00 am, $18 per day</li>
-        <li><strong>After-camp care (optional):</strong> 3:00–6:00 pm, $25 per day</li>
-        <li><strong>Lunch (optional):</strong> $6 per day, added at registration</li>
-        <li><strong>Sibling discount:</strong> 10% on camps</li>
+        <li><strong>Before-camp care (optional):</strong> 7:30–9:00 am</li>
+        <li><strong>After-camp care (optional):</strong> 3:00–6:00 pm</li>
+        <li><strong>Lunch (optional):</strong> added at registration</li>
+        <li><strong>Prices and sibling discount:</strong> listed with each camp under <a href="#upcoming-camp-days">Upcoming camp days</a></li>
         <li>Camp is not offered on Saturday or Sunday.</li>
       </ul>
       <p>
@@ -196,25 +184,6 @@ const browseGallery = [
     </div>
   </section>
 
-  <section class="section" id="typical-pricing">
-    <div class="section__inner prose">
-      <h2>Typical pricing</h2>
-      <p class="camp-note">
-        <strong>2026 rates, subject to change.</strong> These are the prices we charged for our 2026 camps. The summer
-        2026 weeks have already run, so use these as a guide and check Camps for Kids Idaho for the current price of any
-        camp you are registering for.
-      </p>
-      <PriceTable
-        caption="Typical camp pricing"
-        subtitle="2026 rates"
-        rows={typicalRows}
-        priceHeading="Price"
-        rowHeading="Camp"
-        footnote="Prices exclude optional extended care and lunch. A 10% sibling discount applies to camps."
-      />
-      <PriceTable caption="Extended care and lunch" subtitle="Per day, optional" rows={careRows} priceHeading="Price" rowHeading="Add-on" />
-    </div>
-  </section>
   <PhotoGallery eyebrow="See more of camp" heading="School breaks filled with motion" items={browseGallery} />
 </ActivityPage>
 
@@ -244,6 +213,10 @@ const browseGallery = [
   #camp-days :global(.camp-card__meta) {
     color: var(--muted);
     font-weight: 600;
+  }
+
+  #camp-days :global(.camp-card__addons) {
+    font-size: 0.95em;
   }
 
   #camp-days :global(.camp-card .btn-primary) {

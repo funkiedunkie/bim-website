@@ -10,7 +10,7 @@ const description =
 // Holidays, open play seasons, pickleball slots and ninja Saturday open gym confirmed by Duncan (2026-10-23).
 // TODO(Duncan): ninja open gym Sunday end time (5:00 pm on the old /ninja-warrior page, 3:00 pm on /ninja-warrior-competition);
 // Duncan confirmed Saturday ends at 5 pm. Pickleball weekend times were not in the 2026-10-23 list, so none are shown.
-// Structured data: childcare hours plus current-season open play hours (OPEN_PLAY_HOURS_SPEC).
+// Structured data: childcare hours plus open play hours for both seasons, each with its dates (OPEN_PLAY_HOURS_SPEC).
 const childcareHours = [
   {
     '@type': 'OpeningHoursSpecification',
@@ -85,13 +85,13 @@ const faq: FaqItem[] = [
   <section class="section">
     <div class="section__inner prose">
       <h2 id="open-play">Open play</h2>
-      <p><strong>Fall and winter hours:</strong></p>
+      <p><strong>Fall and winter hours</strong> (from the Boise School District’s first day of school):</p>
       <ul class="bullets">
         <li><strong>Monday–Thursday:</strong> 9:30 am–7:00 pm</li>
         <li><strong>Friday:</strong> 9:30 am–6:00 pm</li>
         <li><strong>Saturday and Sunday:</strong> 9:30 am–5:00 pm</li>
       </ul>
-      <p><strong>Summer hours:</strong></p>
+      <p><strong>Summer hours</strong> (from the day after the Boise School District’s last day of school):</p>
       <ul class="bullets">
         <li><strong>Monday–Friday:</strong> 9:30 am–6:00 pm</li>
         <li><strong>Saturday and Sunday:</strong> 9:30 am–5:00 pm</li>

@@ -7,7 +7,7 @@ marked in the source with a `TODO(Duncan)` comment.
 Find them all: `grep -rn "TODO(Duncan)" src`
 
 ## Recurring
-- [ ] **Refresh the "2026 rate" notes each season** in `src/pages/camps.astro` (Typical pricing table). Upcoming camp days no longer need hand edits: they come live from the Camps for Kids app (`src/lib/upcoming-camps.js`, `/api/upcoming-camps`).
+- [ ] **Each spring: add the next Boise School District school year** to `BOISE_SCHOOL_YEARS` in `src/lib/site.ts` (first and last day, from the district's own calendar at boiseschools.org). It sets when open play summer and fall/winter hours apply in the structured data. The 2027-28 first day was not published as of 2026-12-19, so summer 2027 hours currently have no end date. Camp prices no longer need hand edits: they come from the Camps for Kids app.
 - [ ] **Family Night Out** date is still "TBA" (`src/pages/parents-night-out.astro`). Parents' Night Out and camp dates no longer need rebuilds: both pages read them live from the Camps for Kids app.
 
 ## Hours and structured data

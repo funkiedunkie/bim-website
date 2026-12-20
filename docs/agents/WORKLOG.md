@@ -1,4 +1,11 @@
 
+## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (camp prices from CFK; open play seasons by school calendar)
+
+**Changed:** Duncan 2026-12-19: (1) "Open Play hours start when school gets out in the Boise School District"; (2) take the suggestion to read camp prices from CFK.
+- `/camps`: removed the "2026 rates" tables, "Summer 2026" copy and hand-typed care/lunch/sibling prices. Each camp card now shows CFK's add-on prices (before/after care, lunch, only when the camp offers them) and its sibling discount. Price FAQs point to the cards.
+- Open play: `BOISE_SCHOOL_YEARS` (2026-27: first day 2026-08-12, last day 2027-05-21, from the district's 2026-2027 calendar linked at boiseschools.org/205185_3). JSON-LD now has fall/winter hours valid 2026-08-12 to 2027-05-21 and summer hours from 2027-05-22. Fall hours returning on the first day of school is an assumption (Duncan only stated the summer start). 2027-28 calendar not published yet → summer has no end date until the row is added (TODO.md).
+**Evidence:** tests 10/10; build, verify-dist, check:redirects OK; built hours JSON-LD checked.
+
 ## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (Open Play "What's on" from CFK)
 
 **Changed:** On Duncan's "Fix Open Play": the hand-typed "November specials" list on `/open-play` (Nov 12 Happy Hour, Nov 23 Espresso Day, Thanksgiving Break Camp, Pajama Jam Dec 12) is now "What's on": CFK camps and evenings live (build + browser refresh from `/api/upcoming-camps`) plus a dated `specials` array in the page for gym specials, each dropping off after its last day. With nothing current it says so and links to camps and PNO. If the API fails, the browser re-renders the build's data minus anything ended. Removed the unused `LINKS.pnoRegister` (pointed at past Pajama Jam, camp 46).
