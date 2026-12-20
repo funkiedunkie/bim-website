@@ -1,4 +1,10 @@
 
+## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (Open Play "What's on" from CFK)
+
+**Changed:** On Duncan's "Fix Open Play": the hand-typed "November specials" list on `/open-play` (Nov 12 Happy Hour, Nov 23 Espresso Day, Thanksgiving Break Camp, Pajama Jam Dec 12) is now "What's on": CFK camps and evenings live (build + browser refresh from `/api/upcoming-camps`) plus a dated `specials` array in the page for gym specials, each dropping off after its last day. With nothing current it says so and links to camps and PNO. If the API fails, the browser re-renders the build's data minus anything ended. Removed the unused `LINKS.pnoRegister` (pointed at past Pajama Jam, camp 46).
+**Sweep for other stale dates (reported to Duncan, not changed):** open play hours JSON-LD is hand-set to fall/winter (`OPEN_PLAY_HOURS_SPEC`, TODO to swap for summer); `/camps` "2026 rates" table and "Summer 2026 camp was ages 4–12" copy. Everything else dated is labelled as past (ninja Winter 2025 example, Trunk or Treat noindex, privacy effective date, founding year).
+**Evidence:** tests 9/9; build OK; verify-dist + check:redirects OK.
+
 ## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (PNO page from CFK; #74 live)
 
 **Changed:** PR #74 merged on Duncan's "Publish and fix PNO" and is live (verified, see DEPLOYED.md). Why the old camps never dropped off: the Oct 21 filter only ran at build time and nothing ever rebuilt the site on a schedule (0 GitHub Actions workflows, no Vercel deploy hooks or crons; every Production deploy was a merge, last Nov 19). WIS only covered the CFK site and was shut down Dec 1.

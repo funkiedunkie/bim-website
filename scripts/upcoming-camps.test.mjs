@@ -95,3 +95,24 @@ test('Parents’ Night Out feature: next evening, or coming soon', async () => {
   assert.equal(evenings.length, 0)
   assert.ok(renderEveningFeature(undefined).includes('The next date is coming soon'))
 })
+
+test('Open Play "What’s on": dated specials drop off, CFK camps and evenings merge in by date', async () => {
+  const { renderWhatsOn } = await import('../src/lib/upcoming-camps.js')
+  const specials = [
+    { date: '2026-11-12', title: 'Happy Hour Day', note: '50% admission all day long!' },
+    { date: '2026-12-20', title: 'Holiday Cookie Day' },
+    { date: '2026-12-26', endDate: '2026-12-27', title: 'Pajama Weekend' },
+  ]
+  const now = at('2026-12-19T12:00:00-07:00')
+  const pj = { ...rows[4], available_days: [{ date: '2027-01-16' }] }
+  const { camps, evenings } = upcomingFromRows([...rows, pj], now)
+  const html = renderWhatsOn(camps, evenings, specials, now)
+  assert.ok(!html.includes('Happy Hour'))
+  const order = ['Holiday Cookie Day', 'Winter Break Camp', 'Pajama Weekend', 'Pajama Jam – Parents’ Night Out'].map((t) => html.indexOf(t))
+  assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), html)
+  assert.ok(html.includes('December 26–27, 2026'))
+  // A one-day special stays up through the end of its day in Boise, then drops.
+  assert.ok(renderWhatsOn([], [], specials, at('2026-12-20T23:30:00-07:00')).includes('Holiday Cookie Day'))
+  assert.ok(!renderWhatsOn([], [], specials, at('2026-12-21T00:01:00-07:00')).includes('Holiday Cookie Day'))
+  assert.ok(renderWhatsOn([], [], [], now).includes('Nothing special is on the calendar'))
+})
