@@ -14,46 +14,26 @@ const title = 'Kids Camps in Boise | Summer & Holiday | Bodies in Motion'
 const description =
   'Summer, no-school and holiday day camps in Boise, ID for ages 4–12 at Bodies in Motion. 9 am–3 pm with before and after care. Register online.'
 
-// Source of camp facts: read-only export of the Camps for Kids app (active camps, 2026) plus the old Weebly Camps/Hours pages.
-// TODO(Duncan): refresh camp dates/prices each season (source: CFK app). Update `upcomingCamps` below and the 2026 rate
-// notes in "Typical pricing". Past camps (e.g. Summer 2026 weeks, Spring Break, Best of BIM, Nature Explorers Oct 16,
-// No School Fun Day Oct 9) are intentionally not listed as upcoming.
+import { fetchCampRows, upcomingFromRows, renderCampCards, renderEveningNote } from '../lib/upcoming-camps.js'
 
-interface CampDay {
-  title: string
-  /** ISO date (YYYY-MM-DD), Boise local time. */
-  date: string
-  /** Last day for multi-day camps (YYYY-MM-DD). Omit for one-day camps. */
-  endDate?: string
-  /** Event offset: Boise is UTC-7 (MST) after the first Sunday of November, UTC-6 (MDT) before. */
-  offset: string
-  ages: string
-  price: number
-  blurb: string
+// Upcoming camp days come from the Camps for Kids Idaho app (source of truth for dates and prices), never a
+// hand-typed list: a hardcoded list filtered at build time is how this page kept showing Thanksgiving Break
+// Camp after it ended and never showed Winter Break Camp (Dec 2026). The build renders what CFK has now; the
+// browser then refreshes it from /api/upcoming-camps so the list stays current between deploys.
+// See src/lib/upcoming-camps.js. Typical 2026 rates below are still reference copy, refreshed by hand.
+let live: ReturnType<typeof upcomingFromRows> | null = null
+try {
+  live = upcomingFromRows(await fetchCampRows(process.env.BIM_SUPABASE_URL, process.env.BIM_SUPABASE_ANON_KEY))
+} catch (e) {
+  // Build continues; the page loads the list in the browser instead.
+  console.warn(`[camps] could not load camps from CFK at build time: ${(e as Error).message}`)
 }
-
-const upcomingCamps: CampDay[] = [
-  {
-    title: 'Thanksgiving Break Camp',
-    date: '2026-11-23',
-    endDate: '2026-11-25',
-    offset: '-07:00',
-    ages: '5–12',
-    price: 87,
-    blurb:
-      'Thanksgiving Break Camp is packed with festive fun. Campers search for hidden treasures, race through a Turkey Trot obstacle course, and team up for holiday-themed games and challenges like the Feather Frenzy Team Challenge. Sign up for one, two or all three days.',
-  },
-]
-
-const campStart = (c: CampDay) => `${c.date}T09:00:00${c.offset}`
-const campEnd = (c: CampDay) => `${c.endDate ?? c.date}T15:00:00${c.offset}`
-// Drop days that have already ended at build time; the list is also refreshed by hand each season (see TODO above).
-const upcoming = upcomingCamps.filter((c) => Date.now() < Date.parse(campEnd(c)))
-const pnoUpcoming = Date.now() < Date.parse('2026-12-12T21:00:00-07:00')
-const longDate =(iso: string) =>
-  new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${iso}T12:00:00Z`),
-  )
+const upcoming = live?.camps ?? []
+const campListHtml = live
+  ? renderCampCards(upcoming)
+  : `<p class="camp-empty">Loading current camp dates. You can also see them at <a href="${LINKS.camps}" target="_blank" rel="noopener noreferrer">Camps for Kids Idaho</a>.</p>`
+const eveningHtml = renderEveningNote(live?.evenings ?? [])
+const eveningEnds = live?.evenings[0]?.endsAt ?? ''
 
 const typicalRows = [
   { label: 'Summer camp week (Monday–Friday)', price: '$370 / week', note: '2026 rate' },
@@ -70,7 +50,7 @@ const careRows = [
 const faq: FaqItem[] = [
   {
     q: 'What kinds of camps does Bodies in Motion offer?',
-    a: 'We run week-long summer camps, one-day camps on no-school days, and holiday and break camps (for example Spring Break, winter break and Thanksgiving-week camp days) at our Boise facility. Each camp has its own theme; one-day camps in 2026 included Best of BIM, Nature Explorers and No School Fun Day, and Thanksgiving Break Camp runs November 23–25, 2026.',
+    a: 'We run week-long summer camps, one-day camps on no-school days, and holiday and break camps (for example Spring Break, winter break and Thanksgiving-week camp days) at our Boise facility. Each camp has its own theme; one-day camps in 2026 included Best of BIM, Nature Explorers, No School Fun Day and Thanksgiving Break Camp.',
   },
   {
     q: 'What ages are camps for?',
@@ -102,9 +82,7 @@ const faq: FaqItem[] = [
   },
   {
     q: 'When is the next camp?',
-    a: upcoming.length
-      ? `The next camp is ${upcoming[0].title.replace(' – Camp Day', '')} on ${upcoming[0].endDate ? `${longDate(upcoming[0].date)} through ${longDate(upcoming[0].endDate)}` : longDate(upcoming[0].date)}, 9 am to 3 pm, for ages ${upcoming[0].ages} at $${upcoming[0].price} per day. Register at Camps for Kids Idaho or call (208) 381-0587 for other upcoming dates.`
-      : 'Check Camps for Kids Idaho for the latest camp dates, or call (208) 381-0587.',
+    a: 'Every camp date that is still open is listed under Upcoming camp days on this page, pulled from Camps for Kids Idaho, where you register. You can also call us at (208) 381-0587.',
   },
   {
     q: 'How do I register for camp?',
@@ -119,11 +97,11 @@ const faq: FaqItem[] = [
 const extraJsonLd = upcoming.map((c) =>
   eventSchema({
     name: c.title,
-    description: `${c.blurb} Ages ${c.ages}, 9:00 am–3:00 pm.`,
-    startDate: campStart(c),
-    endDate: campEnd(c),
-    url: LINKS.camps,
-    price: String(c.price),
+    description: `${c.blurb} Ages ${c.ages}, ${c.time}. Dates: ${c.dateText}.`,
+    startDate: c.startIso,
+    endDate: c.endIso,
+    url: c.url,
+    price: c.price ? String(c.price) : '',
     typicalAgeRange: c.ages.replace('–', '-'),
   }),
 )
@@ -176,7 +154,7 @@ const browseGallery = [
           <ul class="bullets">
             <li><strong>Summer camp:</strong> week-long sessions through the summer (Summer 2026 camp was ages 4–12). Our summer lineup includes a Learn to Ride camp.</li>
             <li><strong>No-school day camps:</strong> one-day camps when school is out, with group games like Capture the Flag, Pirate Tag, Z Tag and Speed Ball (ages 5–12).</li>
-            <li><strong>Holiday and break camps:</strong> themed days for Spring Break, winter break and the Thanksgiving holiday, such as our three-day Thanksgiving Break Camp.</li>
+            <li><strong>Holiday and break camps:</strong> themed days for Spring Break, winter break and the Thanksgiving holiday, such as Thanksgiving Break Camp and Winter Break Camp.</li>
           </ul>
           <p>
             <strong>Ages:</strong> 4–12 overall; each camp lists its own range (one-day camps are typically 5–12).
@@ -209,28 +187,11 @@ const browseGallery = [
   <section class="section section--alt" id="upcoming-camp-days">
     <div class="section__inner prose">
       <h2>Upcoming camp days</h2>
-      {upcoming.length > 0 ? (
-        <ul class="camp-list">
-          {upcoming.map((c) => (
-            <li class="camp-card">
-              <h3>{c.title}</h3>
-              <p class="camp-card__meta">
-                {c.endDate ? `${longDate(c.date)} – ${longDate(c.endDate)}` : longDate(c.date)} · 9:00 am–3:00 pm · Ages {c.ages} · ${c.price} per day
-              </p>
-              <p>{c.blurb}</p>
-              <a class="btn-primary" href={LINKS.camps} target="_blank" rel="noopener noreferrer">{c.endDate ? 'Register for this camp' : 'Register for this camp day'}</a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>No camp days are listed right now. Check Camps for Kids Idaho or call us for the next date.</p>
-      )}
+      <div id="camp-days" set:html={campListHtml} />
       <p class="camp-note">
         Camp dates change every season. Only dates that have not happened yet are listed here; see{' '}
         <a href={LINKS.camps} target="_blank" rel="noopener noreferrer">Camps for Kids Idaho</a> for the full, current list.{' '}
-        {pnoUpcoming
-          ? <>Looking for an evening out? <a href="/parents-night-out">Pajama Jam – Parents’ Night Out</a> is on Saturday, December 12, 2026.</>
-          : <>Looking for an evening out? See <a href="/parents-night-out">Parents’ Night Out</a>.</>}
+        <span id="camp-evening" data-ends={eveningEnds} set:html={eveningHtml} />
       </p>
     </div>
   </section>
@@ -258,7 +219,9 @@ const browseGallery = [
 </ActivityPage>
 
 <style>
-  .camp-list {
+  /* Camp cards are rendered from CFK data (set:html at build, innerHTML in the browser), so they carry no
+     Astro scope attribute: style them through :global under the #camp-days wrapper. */
+  #camp-days :global(.camp-list) {
     list-style: none;
     padding: 0;
     margin: 20px 0;
@@ -266,7 +229,7 @@ const browseGallery = [
     gap: 16px;
   }
 
-  .camp-card {
+  #camp-days :global(.camp-card) {
     background: #fff;
     border: 3px solid var(--ink);
     border-radius: var(--radius);
@@ -274,16 +237,16 @@ const browseGallery = [
     padding: 24px;
   }
 
-  .camp-card h3 {
+  #camp-days :global(.camp-card h3) {
     margin-top: 0;
   }
 
-  .camp-card__meta {
+  #camp-days :global(.camp-card__meta) {
     color: var(--muted);
     font-weight: 600;
   }
 
-  .camp-card .btn-primary {
+  #camp-days :global(.camp-card .btn-primary) {
     margin-top: 8px;
   }
 
@@ -293,3 +256,32 @@ const browseGallery = [
     color: var(--muted);
   }
 </style>
+
+<script>
+  // Refresh the camp list from CFK on every visit, so it stays current between deploys.
+  import { renderCampCards, renderEveningNote } from '../lib/upcoming-camps.js'
+
+  const list = document.getElementById('camp-days')
+  const evening = document.getElementById('camp-evening')
+
+  async function refresh() {
+    if (!list || !evening) return
+    try {
+      const r = await fetch('/api/upcoming-camps', { headers: { accept: 'application/json' } })
+      const d = await r.json()
+      if (!r.ok || !d.ok) throw new Error(d.message || `HTTP ${r.status}`)
+      list.innerHTML = renderCampCards(d.camps)
+      evening.innerHTML = renderEveningNote(d.evenings)
+    } catch {
+      // Live data unavailable: keep what the build rendered, minus anything that has already ended.
+      const now = Date.now()
+      list.querySelectorAll<HTMLElement>('[data-ends]').forEach((li) => {
+        if (now >= Number(li.dataset.ends)) li.remove()
+      })
+      if (list.querySelector('.camp-list') && !list.querySelector('[data-ends]')) list.innerHTML = renderCampCards([])
+      if (evening.dataset.ends && now >= Number(evening.dataset.ends)) evening.innerHTML = renderEveningNote([])
+    }
+  }
+
+  refresh()
+</script>

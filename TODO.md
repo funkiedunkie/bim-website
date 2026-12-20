@@ -7,7 +7,7 @@ marked in the source with a `TODO(Duncan)` comment.
 Find them all: `grep -rn "TODO(Duncan)" src`
 
 ## Recurring
-- [ ] **Refresh camp dates/prices each season** (source: Camps for Kids app). Update `upcomingCamps` and the "2026 rate" notes in `src/pages/camps.astro`. Past dates are dropped at build time, but the build must be re-run (and the list edited) to add new ones.
+- [ ] **Refresh the "2026 rate" notes each season** in `src/pages/camps.astro` (Typical pricing table). Upcoming camp days no longer need hand edits: they come live from the Camps for Kids app (`src/lib/upcoming-camps.js`, `/api/upcoming-camps`).
 - [ ] **Rebuild after Oct 24, 2026 21:00 MDT** — the Cosmic Glow Event schema drops automatically, but the static HTML must be rebuilt. Family Night Out date is still "TBA". (`src/pages/parents-night-out.astro`, `camps.astro`)
 
 ## Hours and structured data
