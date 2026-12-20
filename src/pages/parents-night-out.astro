@@ -4,44 +4,63 @@ import { LINKS, eventSchema, type FaqItem } from '../lib/site'
 import heroImg from '../assets/photos/open-play-web_1.jpg'
 import ProofPhotos from '../components/ProofPhotos.astro'
 import photoPajamaJam from '../assets/photos/pajama-jam-pno.jpg'
+import photoHeroesNinjas from '../assets/photos/heroes-ninjas-pno.jpg'
+import photoGlow from '../assets/photos/parents-night-glow.jpg'
+import { fetchCampRows, upcomingFromRows, renderEveningFeature, eveningTitle, CFK_CAMP_URL } from '../lib/upcoming-camps.js'
 
 const title = 'Parents’ Night Out in Boise, ID | Bodies in Motion'
 const description =
-  'Parents’ Night Out at Bodies in Motion in Boise, ID: drop the kids off for a fun-filled evening. Pajama Jam (Dec 12) and Family Night Out.'
+  'Parents’ Night Out at Bodies in Motion in Boise, ID: drop the kids off for a themed, fun-filled evening with dinner. Plus Family Night Out.'
 
-// Dec 12, 2026 Pajama Jam (Rhea 2026-11-19). After the cutoff below the build drops the
-// Event schema and shows "next date to be announced", so rebuild/update this page once the date passes.
-// Boise is on MST (UTC-7) after the first Sunday of November.
-const pnoStart = '2026-12-12T17:00:00-07:00'
-const pnoEnd = '2026-12-12T21:00:00-07:00'
-const pnoUpcoming = Date.now() < Date.parse(pnoEnd)
+// The featured evening comes from the Camps for Kids Idaho app (source of truth for PNO dates and prices), same as
+// the camp list on /camps: the build renders the next evening event CFK has, and the browser refreshes it from
+// /api/upcoming-camps on every visit, so a past evening never stays up. Before Dec 2026 this page hardcoded
+// Pajama Jam (Dec 12) and only dropped it on a rebuild, which never happened. Never type PNO dates or prices here.
+let next: ReturnType<typeof upcomingFromRows>['evenings'][number] | undefined
+let liveOk = false
+try {
+  next = upcomingFromRows(await fetchCampRows(process.env.BIM_SUPABASE_URL, process.env.BIM_SUPABASE_ANON_KEY)).evenings[0]
+  liveOk = true
+} catch (e) {
+  console.warn(`[parents-night-out] could not load evenings from CFK at build time: ${(e as Error).message}`)
+}
+const featureHtml = liveOk
+  ? renderEveningFeature(next)
+  : `<h2>Next Parents’ Night Out</h2><p>Loading the next date. You can also see it at <a href="${CFK_CAMP_URL}" target="_blank" rel="noopener noreferrer">Camps for Kids Idaho</a>.</p>`
+const nextName = next ? eveningTitle(next.title) : 'Parents’ Night Out'
 
-// Standing PNO product: $51, 20% sibling = $40.80, ages 4–11, 5–9 PM, dinner included.
-// Confirmed on CFK camp/46 (Pajama Jam, Sat Dec 12, 2026).
-const pnoFacts =
-  'Pajama Jam – Parents’ Night Out is a themed evening for ages 4–11, 5:00–9:00 PM, at $51 per child, with a 20% sibling discount ($40.80 for additional siblings) and dinner included. Kids will create their own sleep mask, take on the Snowball Avalanche, decorate cookies, and enjoy pizza with friends.'
+// Flyer art for evenings Rhea sent, keyed by CFK camp id. Any other evening (or none) shows the generic photo.
+const FLYERS: Record<number, { src: ImageMetadata; alt: string; caption: string }> = {
+  46: {
+    src: photoPajamaJam,
+    alt: 'Comic-book style Pajama Jam logo in dotted blue letters on a yellow burst, on a purple background',
+    caption: 'Pajama Jam: a cozy night of crafts, games, cookies and pizza.',
+  },
+  44: {
+    src: photoHeroesNinjas,
+    alt: 'Cartoon kids dressed as superheroes and ninjas celebrating together on a city rooftop',
+    caption: 'Heroes & Ninjas: dress up and play while you get a night out.',
+  },
+}
+const genericPhoto = {
+  src: photoGlow,
+  alt: 'Kids glowing under blacklights at a Parents Night Out event',
+  caption: 'A past Parents’ Night Out: kids play while you get a night out.',
+}
+const flyer = next ? FLYERS[next.id] : undefined
 
 const faq: FaqItem[] = [
   {
     q: 'What is Parents’ Night Out?',
-    a: 'Parents’ Night Out is an opportunity for you and the sweetness in your life to enjoy a kidless evening. Drop the kids off at Bodies in Motion and we’ll treat them to a fun-filled night.',
+    a: 'Parents’ Night Out is an opportunity for you and the sweetness in your life to enjoy a kidless evening. Drop the kids off at Bodies in Motion and we’ll treat them to a fun-filled, themed night.',
   },
   {
-    q: 'What is Pajama Jam?',
-    a: pnoFacts,
+    q: 'When is the next Parents’ Night Out?',
+    a: 'The next evening that is open for registration is shown on this page, pulled from Camps for Kids Idaho, where you register. You can also call (208) 381-0587.',
   },
-  pnoUpcoming
-    ? {
-        q: 'When is the next Parents’ Night Out?',
-        a: 'Pajama Jam is on Saturday, December 12, 2026 from 5:00 to 9:00 PM. Register through Camps for Kids Idaho or call (208) 381-0587.',
-      }
-    : {
-        q: 'When is the next Parents’ Night Out?',
-        a: 'Call (208) 381-0587 or use the registration link on this page to find out about the next Parents’ Night Out.',
-      },
   {
     q: 'What ages is Parents’ Night Out for?',
-    a: 'Pajama Jam is for ages 4–11. Family Night Out is for ages 3 (potty trained) up to adults.',
+    a: 'Parents’ Night Out is usually for ages 4–11; each evening lists its age range when you register. Family Night Out is for ages 3 (potty trained) up to adults.',
   },
   {
     q: 'What is Family Night Out?',
@@ -49,11 +68,11 @@ const faq: FaqItem[] = [
   },
   {
     q: 'Is dinner included?',
-    a: 'Yes. Pajama Jam includes dinner in the price.',
+    a: 'Yes. Dinner is included in the price of Parents’ Night Out.',
   },
   {
     q: 'How do I register?',
-    a: 'Register for Pajama Jam through Camps for Kids Idaho using the registration link on this page, or call (208) 381-0587.',
+    a: 'Register through Camps for Kids Idaho using the registration link on this page, or call (208) 381-0587.',
   },
 ]
 
@@ -63,27 +82,19 @@ const reviews = [
   { quote: 'Been going for years and love the family atmosphere! Great workouts! Kick butt parents nights out! Great play area!', name: 'Susan L.', source: '5 stars, Facebook' },
 ]
 
-const extraJsonLd = pnoUpcoming
+const extraJsonLd = next
   ? [
       eventSchema({
-        name: 'Pajama Jam – Parents’ Night Out',
-        description: pnoFacts,
-        startDate: pnoStart,
-        endDate: pnoEnd,
-        url: LINKS.pnoRegister,
-        price: '51',
-        typicalAgeRange: '4-11',
+        name: nextName,
+        description: `${next.blurb} Ages ${next.ages}, ${next.time}.`,
+        startDate: next.startIso,
+        endDate: next.endIso,
+        url: next.url,
+        price: next.price ? String(next.price) : '',
+        typicalAgeRange: next.ages.replace('–', '-'),
       }),
     ]
   : []
-
-const proofPno = [
-  {
-    src: photoPajamaJam,
-    alt: 'Comic-book style Pajama Jam logo in dotted blue letters on a yellow burst, on a purple background',
-    caption: 'Pajama Jam: a cozy night of crafts, games, cookies and pizza.',
-  },
-]
 ---
 
 <ActivityPage
@@ -95,8 +106,8 @@ const proofPno = [
   lead="Drop the kids off at Bodies in Motion and we’ll treat them to a fun-filled night."
   heroImg={heroImg}
   heroAlt="Kids racing down orange and blue indoor slides"
-  ctaUrl={LINKS.pnoRegister}
-  ctaLabel="Register for Pajama Jam"
+  ctaUrl={next ? next.url : LINKS.camps}
+  ctaLabel={next ? 'Register for Parents’ Night Out' : 'See dates at Camps for Kids Idaho'}
   ctaHeading="Ready for a kidless evening?"
   ctaText="Register through Camps for Kids Idaho, or call us at (208) 381-0587."
   faq={faq}
@@ -113,24 +124,15 @@ const proofPno = [
       </p>
 
       <div class="two-col care-claim">
-        <div class="care-claim__text">
-            <h2>Pajama Jam – Parents’ Night Out</h2>
-          <p>
-            Get ready for a cozy night of fun! Kids will create their own sleep mask, take on the Snowball Avalanche, decorate cookies, and enjoy pizza with friends.
-          </p>
-          <ul class="bullets">
-            {pnoUpcoming
-              ? <li><strong>Date:</strong> Saturday, December 12, 2026</li>
-              : <li><strong>Date:</strong> the next date is to be announced. Call us or check the registration link.</li>}
-            <li><strong>Time:</strong> 5:00–9:00 PM</li>
-            <li><strong>For:</strong> ages 4–11</li>
-            <li><strong>Cost:</strong> $51 per child; 20% sibling discount ($40.80 per additional sibling); dinner included</li>
-          </ul>
-          <div class="stub-actions">
-            <a class="btn-primary" href={LINKS.pnoRegister} target="_blank" rel="noopener noreferrer">Register for Pajama Jam</a>
+        <div class="care-claim__text" id="pno-feature" set:html={featureHtml} />
+        {flyer && (
+          <div id="pno-flyer" data-camp-id={next?.id} data-ends={next?.endsAt}>
+            <ProofPhotos items={[flyer]} />
           </div>
+        )}
+        <div id="pno-generic" hidden={flyer ? true : undefined}>
+          <ProofPhotos items={[genericPhoto]} />
         </div>
-        <ProofPhotos items={proofPno} />
       </div>
 
       <h2>Family Night Out</h2>
@@ -151,3 +153,39 @@ const proofPno = [
     </div>
   </section>
 </ActivityPage>
+
+<script>
+  // Refresh the featured evening from CFK on every visit, so a past evening never stays up between deploys.
+  import { renderEveningFeature } from '../lib/upcoming-camps.js'
+
+  const feature = document.getElementById('pno-feature')
+  const flyer = document.getElementById('pno-flyer')
+  const generic = document.getElementById('pno-generic')
+
+  // Built flyer only matches the evening it was built for; otherwise show the generic photo.
+  function showPhoto(campId: number | null) {
+    const flyerFits = !!flyer && campId !== null && String(campId) === flyer.dataset.campId
+    if (flyer) flyer.hidden = !flyerFits
+    if (generic) generic.hidden = flyerFits
+  }
+
+  async function refresh() {
+    if (!feature) return
+    try {
+      const r = await fetch('/api/upcoming-camps', { headers: { accept: 'application/json' } })
+      const d = await r.json()
+      if (!r.ok || !d.ok) throw new Error(d.message || `HTTP ${r.status}`)
+      const next = d.evenings[0]
+      feature.innerHTML = renderEveningFeature(next)
+      showPhoto(next ? next.id : null)
+    } catch {
+      // Live data unavailable: if the built evening has already ended, fall back to "coming soon".
+      if (flyer?.dataset.ends && Date.now() >= Number(flyer.dataset.ends)) {
+        feature.innerHTML = renderEveningFeature(undefined)
+        showPhoto(null)
+      }
+    }
+  }
+
+  refresh()
+</script>

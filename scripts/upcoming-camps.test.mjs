@@ -78,3 +78,20 @@ test('rendering escapes CFK text and handles empty lists', () => {
   assert.ok(renderCampCards([]).includes('No camp days are open'))
   assert.ok(renderEveningNote([]).includes('/parents-night-out'))
 })
+
+test('Parents’ Night Out feature: next evening, or coming soon', async () => {
+  const { renderEveningFeature, eveningTitle } = await import('../src/lib/upcoming-camps.js')
+  assert.equal(eveningTitle("Parents' Night out - Pajama Jam"), 'Pajama Jam – Parents’ Night Out')
+  assert.equal(eveningTitle('Family Night Out'), 'Family Night Out')
+  const pj = { ...rows[4], sibling_pct: '20' }
+  let { evenings } = upcomingFromRows([pj], at('2026-12-01T12:00:00-07:00'))
+  const html = renderEveningFeature(evenings[0])
+  assert.ok(html.includes('Pajama Jam – Parents’ Night Out'))
+  assert.ok(html.includes('Saturday, December 12, 2026'))
+  assert.ok(html.includes('5:00 pm–9:00 pm'))
+  assert.ok(html.includes('$51 per child; 20% sibling discount ($40.80 per additional sibling)'))
+  assert.ok(html.includes('https://www.campsforkidsidaho.com/camp/46'))
+  ;({ evenings } = upcomingFromRows([pj], at('2026-12-12T21:01:00-07:00')))
+  assert.equal(evenings.length, 0)
+  assert.ok(renderEveningFeature(undefined).includes('The next date is coming soon'))
+})

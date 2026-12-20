@@ -8,7 +8,7 @@ Find them all: `grep -rn "TODO(Duncan)" src`
 
 ## Recurring
 - [ ] **Refresh the "2026 rate" notes each season** in `src/pages/camps.astro` (Typical pricing table). Upcoming camp days no longer need hand edits: they come live from the Camps for Kids app (`src/lib/upcoming-camps.js`, `/api/upcoming-camps`).
-- [ ] **Rebuild after Oct 24, 2026 21:00 MDT** — the Cosmic Glow Event schema drops automatically, but the static HTML must be rebuilt. Family Night Out date is still "TBA". (`src/pages/parents-night-out.astro`, `camps.astro`)
+- [ ] **Family Night Out** date is still "TBA" (`src/pages/parents-night-out.astro`). Parents' Night Out and camp dates no longer need rebuilds: both pages read them live from the Camps for Kids app.
 
 ## Hours and structured data
 - [ ] **Open play season changeover** — both summer and fall/winter hours are shown; JSON-LD carries the current (fall/winter) hours via `OPEN_PLAY_HOURS_SPEC` in `src/lib/site.ts`. Swap it when the season changes (no changeover dates given).
