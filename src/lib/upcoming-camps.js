@@ -111,7 +111,11 @@ export function dateRuns(dates) {
 }
 
 export function formatDateRuns(dates) {
-  const runs = dateRuns(dates)
+  return formatRanges(dateRuns(dates))
+}
+
+/** [{ from, to }] (sorted, YYYY-MM-DD) → "June 14–20 and June 21–27, 2027". Each range stays separate, even when adjacent. */
+export function formatRanges(runs) {
   const parts = runs.map((r, i) => {
     let text = month(r.from) + ' ' + day(r.from)
     if (r.to !== r.from) text += month(r.to) === month(r.from) ? `–${day(r.to)}` : ` – ${month(r.to)} ${day(r.to)}`
@@ -158,15 +162,22 @@ export function upcomingFromRows(rows, now = Date.now()) {
     let priceText = null
     let endDate = null
     let weekCount = 0
+    let ranges = []
     if (row.mode === 'weeks') {
       const sessions = (Array.isArray(row.sessions) ? row.sessions : []).filter(
         (s) => s && s.start_date && s.end_date && now < ms(s.end_date, slot.end),
       )
       if (!sessions.length) continue
-      // Only the days of each session still to come, so an in-progress week doesn't list days already gone.
+      // Each session keeps its identity (adjacent sessions stay separate) and only its days still to come, so an
+      // in-progress week doesn't list days already gone.
       for (const s of sessions) {
-        for (let d = s.start_date; d <= s.end_date; d = nextDay(d)) if (now < ms(d, slot.end)) dates.push(d)
+        const left = []
+        for (let d = s.start_date; d <= s.end_date; d = nextDay(d)) if (now < ms(d, slot.end)) left.push(d)
+        if (!left.length) continue
+        dates.push(...left)
+        ranges.push({ from: left[0], to: left[left.length - 1], price: Number(s.price) || Number(row.weekly_rate) || null })
       }
+      ranges.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
       endDate = sessions.map((s) => s.end_date).sort().pop()
       weekCount = sessions.length
       const prices = sessions.map((s) => Number(s.price) || Number(row.weekly_rate)).filter((p) => p > 0)
@@ -180,6 +191,7 @@ export function upcomingFromRows(rows, now = Date.now()) {
         .sort()
       if (!dates.length) continue
       endDate = dates[dates.length - 1]
+      ranges = dateRuns(dates).map((r) => ({ ...r, price: Number(row.daily_rate) || null }))
       const rate = money(row.daily_rate)
       priceText = rate ? `${rate} per ${slot.startHour >= 16 ? 'child' : 'day'}` : null
     }
@@ -193,14 +205,14 @@ export function upcomingFromRows(rows, now = Date.now()) {
       // count ("June 14–18; June 28 – July 2, 2027, 2 weeks"); day camps list their days.
       dateText:
         row.mode === 'weeks'
-          ? `${formatDateRuns(dates)}, ${weekCount} ${weekCount === 1 ? 'week' : 'weeks'}`
+          ? `${formatRanges(ranges)}, ${weekCount} ${weekCount === 1 ? 'week' : 'weeks'}`
           : formatDateRuns(dates),
       startIso: isoAt(dates[0], slot.start),
       endIso: isoAt(endDate, slot.end),
       endsAt: ms(endDate, slot.end),
-      // One entry per stretch of consecutive camp days (e.g. Dec 21–24, Dec 28–31, Jan 4), so structured data never
-      // claims camp runs on the holidays in between.
-      runs: dateRuns(dates).map((r) => ({ startIso: isoAt(r.from, slot.start), endIso: isoAt(r.to, slot.end) })),
+      // One entry per weekly session, or per stretch of consecutive camp days (e.g. Dec 21–24, Dec 28–31, Jan 4), so
+      // structured data never claims camp on the holidays in between; each carries its own numeric price (or null).
+      runs: ranges.map((r) => ({ startIso: isoAt(r.from, slot.start), endIso: isoAt(r.to, slot.end), price: r.price })),
       time: formatTimeSlot(row.time_slot),
       ages: formatAges(row.age_range),
       priceText,
@@ -346,4 +358,27 @@ export function renderWhatsOn(camps, evenings, specials = [], now = Date.now()) 
   }
   items.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0))
   return `<ul class="bullets">${items.map((i) => `<li>${i.html}</li>`).join('')}</ul>`
+}
+
+/**
+ * Event JSON-LD for the camp list: one Event per run (see `runs`), built on `base` (the site's shared Event fields:
+ * location, organizer, image, status). Used at build time and again in the browser after the live refresh, so the
+ * structured data never lags the visible cards. `offers` is left out when CFK has no price for that run.
+ */
+export function campEvents(camps, base = {}) {
+  return (camps || []).flatMap((c) =>
+    (c.runs || []).map((r) => {
+      const ev = {
+        ...base,
+        name: c.title,
+        description: `${c.blurb ? c.blurb + ' ' : ''}Ages ${c.ages}, ${c.time}. All dates: ${c.dateText}.`,
+        startDate: r.startIso,
+        endDate: r.endIso,
+        typicalAgeRange: String(c.ages || '').replace('–', '-'),
+      }
+      delete ev.offers
+      if (r.price) ev.offers = { '@type': 'Offer', url: c.url, price: String(r.price), priceCurrency: 'USD' }
+      return ev
+    }),
+  )
 }
