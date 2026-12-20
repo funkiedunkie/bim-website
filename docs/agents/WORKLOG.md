@@ -1,4 +1,14 @@
 
+## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (camps list from CFK, draft PR)
+
+**Why:** Live `/camps` still listed Thanksgiving Break Camp (Nov 23–25) as the next camp on Dec 19 and had no Winter Break Camp, while BIM's Dec 18 Facebook post sent families to the site for Winter Camp. Cause: `upcomingCamps` was a hand-typed array filtered by `Date.now()` at build time, and the last build was Nov 19 (PR #73). The Pajama Jam (Dec 12) line on `/camps` was stale the same way.
+**Changed:** `/camps` upcoming camp days and the evening-out line now come from CFK's `camps` table: `src/lib/upcoming-camps.js` (shared logic + card template), `api/upcoming-camps.js` (Vercel Function, uses the existing `BIM_SUPABASE_URL` / `BIM_SUPABASE_ANON_KEY`, 10-min edge cache), build-time render in `camps.astro` plus a browser refresh on load (falls back to dropping ended cards). FAQ "When is the next camp?" and the camp-types FAQ no longer carry dates that go stale. Event JSON-LD now uses CFK dates and the camp's own CFK link. Tests: `scripts/upcoming-camps.test.mjs` (fixture = live CFK rows read 2026-12-19).
+**Data used (CFK camp 45, read via the public REST API in Duncan's Chrome, 2026-12-19):** Winter Break Camp, Dec 21–24, Dec 28–31, 2026 and Jan 4, 2027, 9:00 AM–3:00 PM, ages 5–12, $87/day, closes 3 PM Dec 24 and 31. No Parents' Night Out after Dec 12 is active in CFK.
+**Evidence:** `node --test` 7/7; `npm run build` OK with and without env (mock Supabase build renders Winter Break Camp only); `verify-dist` + `check:redirects` OK; handler returns 200/502/405 as expected against a mock.
+**Live vs committed:** Draft PR only. Nothing merged, nothing deployed to production.
+**Not touched (also stale, separate change):** `/parents-night-out` still features Pajama Jam Dec 12; `/open-play` "What's on" still lists November items and Pajama Jam.
+**Handoff:** Check the Vercel preview's `/camps` and `/api/upcoming-camps` (needs the two env vars on Preview; if missing the page shows the CFK link and the build still passes).
+
 ## 2026-10-28 — Trunk or Treat RSVP restore
 
 Restored `/trunk-or-treat` (removed 301→home). Free event Oct 30 6–8 PM; RSVP form Name + How Many (+ optional email/phone) posts to `/api/trunk-or-treat` → help@ via Mailjet. Weebly registrant recovery: no 2026 Trunk form emails found in duncan@ (Inbox/Weebly Contacts/BIM Registrations/Deleted/Junk); only General Request for Info Weebly entries. GymMaster blast (2026-10-12) linked RSVP to old Weebly URL. Wait for Duncan merge OK.
