@@ -7,6 +7,7 @@ import PhotoGallery from '../components/PhotoGallery.astro'
 import ProofPhotos from '../components/ProofPhotos.astro'
 import photoPlayMomToddler from '../assets/photos/open-play-mom-toddler.jpg'
 import photoPlayCostume from '../assets/photos/open-play-web-2.jpg'
+import { fetchCampRows, upcomingFromRows, renderWhatsOn } from '../lib/upcoming-camps.js'
 
 const title = 'Indoor Playground & Open Play in Boise, ID | Bodies in Motion'
 const description =
@@ -21,7 +22,21 @@ const priceRows = [
 // Open play hours (summer and fall/winter) confirmed by Duncan (2026-10-23).
 const hoursText = `${OPEN_PLAY_HOURS.fallWinter} ${OPEN_PLAY_HOURS.summer}`
 
-// November specials from Rhea (2026-10-27 email). Refresh this list each month; past dates can stay until the next refresh.
+// "What's on": gym specials (from Rhea) plus the camps and Parents' Night Out evenings that Camps for Kids Idaho has
+// open. Camps and evenings come from CFK live (src/lib/upcoming-camps.js), so never type them here. Add specials
+// below with their dates; each one drops off by itself after its last day, at build time and in the browser.
+// Before Dec 2026 this was a hand-typed "November specials" list that stayed up until someone edited it.
+// Format: { date: 'YYYY-MM-DD', endDate?: 'YYYY-MM-DD', title: 'Happy Hour Day', note?: '50% admission all day long!' }
+const specials: { date: string; endDate?: string; title: string; note?: string }[] = []
+
+let live: ReturnType<typeof upcomingFromRows> | null = null
+try {
+  live = upcomingFromRows(await fetchCampRows(process.env.BIM_SUPABASE_URL, process.env.BIM_SUPABASE_ANON_KEY))
+} catch (e) {
+  console.warn(`[open-play] could not load camps from CFK at build time: ${(e as Error).message}`)
+}
+const whatsOnHtml = renderWhatsOn(live?.camps ?? [], live?.evenings ?? [], specials)
+
 // TODO(Duncan): confirm how "open play free when you exercise" works (which classes/memberships qualify).
 const faq: FaqItem[] = [
   {
@@ -131,24 +146,13 @@ const browseGallery = [
       <p>{OPEN_PLAY_HOURS.fallWinter}</p>
       <p>{OPEN_PLAY_HOURS.summer} <a href="/hours#holidays">Holiday closures</a> and <a href="/hours">all hours</a>.</p>
 
-      <h2 id="november-specials">November specials &amp; activities</h2>
+      <h2 id="whats-on">What’s on</h2>
       <p>
-        What’s on this month at open play and around the gym. Camp days and Parents’ Night Out register through{' '}
+        Specials at open play and what’s coming up around the gym. Camp days and Parents’ Night Out register through{' '}
         <a href={LINKS.camps} target="_blank" rel="noopener noreferrer">Camps for Kids Idaho</a>.
       </p>
-      <ul class="bullets">
-        <li><strong>November 12</strong> — Happy Hour Day — 50% admission all day long!</li>
-        <li><strong>November 23</strong> — National Espresso Day</li>
-        <li>
-          <strong>November 23–25</strong> — Thanksgiving Break Camp.{' '}
-          <a href="/camps">Camp details</a> ·{' '}
-          <a href={LINKS.camps} target="_blank" rel="noopener noreferrer">Register</a>
-        </li>
-      </ul>
-      <p>
-        Coming up: <a href="/parents-night-out">Pajama Jam – Parents’ Night Out</a> on Saturday, December 12.{' '}
-        <a href={LINKS.pnoRegister} target="_blank" rel="noopener noreferrer">Register</a>
-      </p>
+      <div id="whats-on-list" set:html={whatsOnHtml} />
+      <script is:inline type="application/json" id="whats-on-data" set:html={JSON.stringify({ specials, camps: live?.camps ?? [], evenings: live?.evenings ?? [] }).replace(/</g, '\\u003c')} />
 
       <h2>Good to know</h2>
       <p>
@@ -172,3 +176,32 @@ const browseGallery = [
   </section>
   <PhotoGallery eyebrow="See more of open play" heading="The indoor playground" items={browseGallery} />
 </ActivityPage>
+
+<script>
+  // Refresh "What's on" on every visit: past specials drop off, and camps/evenings come live from CFK.
+  import { renderWhatsOn } from '../lib/upcoming-camps.js'
+
+  const list = document.getElementById('whats-on-list')
+  // What the build had: specials (typed in the page) and the CFK camps/evenings at build time.
+  let built: { specials: any[]; camps: any[]; evenings: any[] } = { specials: [], camps: [], evenings: [] }
+  try {
+    built = JSON.parse(document.getElementById('whats-on-data')?.textContent || '') || built
+  } catch {}
+
+  async function refresh() {
+    if (!list) return
+    try {
+      const r = await fetch('/api/upcoming-camps', { headers: { accept: 'application/json' } })
+      const d = await r.json()
+      if (!r.ok || !d.ok) throw new Error(d.message || `HTTP ${r.status}`)
+      list.innerHTML = renderWhatsOn(d.camps, d.evenings, built.specials)
+    } catch {
+      // CFK unavailable: re-render what the build had, minus anything that has ended since.
+      const now = Date.now()
+      const open = (x: { endsAt: number }) => now < x.endsAt
+      list.innerHTML = renderWhatsOn(built.camps.filter(open), built.evenings.filter(open), built.specials, now)
+    }
+  }
+
+  refresh()
+</script>

@@ -269,3 +269,40 @@ export function renderEveningFeature(next) {
     `<div class="stub-actions"><a class="btn-primary" href="${esc(next.url)}" target="_blank" rel="noopener noreferrer">Register for this evening</a></div>`
   )
 }
+
+/**
+ * The "What's on" list on /open-play: gym specials typed in the page (dated, so they drop off on their own) plus
+ * the camps and evening events CFK has open, sorted by date. Used by the build and by the browser refresh.
+ * A special is { date: 'YYYY-MM-DD', endDate?: 'YYYY-MM-DD', title, note? } and counts as over after its last day.
+ */
+export function renderWhatsOn(camps, evenings, specials = [], now = Date.now()) {
+  const items = []
+  for (const s of specials || []) {
+    const last = s.endDate || s.date
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(last || '') || now >= ms(nextDay(last), '00:00')) continue
+    const when = s.endDate ? formatDateRuns(spanDays(s.date, s.endDate)) : LONG.format(new Date(`${s.date}T12:00:00Z`))
+    items.push({ sort: s.date, html: `<strong>${esc(when)}</strong> — ${esc(s.title)}${s.note ? ` — ${esc(s.note)}` : ''}` })
+  }
+  for (const c of camps || []) {
+    items.push({
+      sort: c.firstDate,
+      html:
+        `<strong>${esc(c.dateText)}</strong> — ${esc(c.title)}. <a href="/camps">Camp details</a> · ` +
+        `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Register</a>`,
+    })
+  }
+  for (const e of evenings || []) {
+    items.push({
+      sort: e.firstDate,
+      html:
+        `<strong>${esc(LONG.format(new Date(`${e.firstDate}T12:00:00Z`)))}</strong> — ` +
+        `<a href="/parents-night-out">${esc(eveningTitle(e.title))}</a>. ` +
+        `<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">Register</a>`,
+    })
+  }
+  if (!items.length) {
+    return `<p>Nothing special is on the calendar right now. See <a href="/camps">camps</a> and <a href="/parents-night-out">Parents’ Night Out</a> for what’s next.</p>`
+  }
+  items.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0))
+  return `<ul class="bullets">${items.map((i) => `<li>${i.html}</li>`).join('')}</ul>`
+}
