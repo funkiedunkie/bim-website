@@ -82,16 +82,19 @@ const faq: FaqItem[] = [
   },
 ]
 
-const extraJsonLd = upcoming.map((c) =>
-  eventSchema({
-    name: c.title,
-    description: `${c.blurb} Ages ${c.ages}, ${c.time}. Dates: ${c.dateText}.`,
-    startDate: c.startIso,
-    endDate: c.endIso,
-    url: c.url,
-    price: c.price ? String(c.price) : '',
-    typicalAgeRange: c.ages.replace('–', '-'),
-  }),
+// One Event per stretch of consecutive camp days, so search engines don't read the holidays in between as camp days.
+const extraJsonLd = upcoming.flatMap((c) =>
+  c.runs.map((r) =>
+    eventSchema({
+      name: c.title,
+      description: `${c.blurb} Ages ${c.ages}, ${c.time}. All dates: ${c.dateText}.`,
+      startDate: r.startIso,
+      endDate: r.endIso,
+      url: c.url,
+      price: c.price ? String(c.price) : '',
+      typicalAgeRange: c.ages.replace('–', '-'),
+    }),
+  ),
 )
 
 const proofCampLife = [

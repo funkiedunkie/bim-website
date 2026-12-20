@@ -56,50 +56,8 @@ export const OPEN_PLAY_HOURS = {
   summer: 'Summer hours (from the day after Boise School District’s last day of school): Monday–Friday 9:30 am–6:00 pm, Saturday and Sunday 9:30 am–5:00 pm.',
   fallWinter: 'Fall and winter hours (from the Boise School District’s first day of school): Monday–Thursday 9:30 am–7:00 pm, Friday 9:30 am–6:00 pm, Saturday and Sunday 9:30 am–5:00 pm.',
 }
-// Open play season switch (Duncan 2026-12-19): summer hours start the day after the Boise School District's last day
-// of school; fall/winter hours return on the district's first day of school (assumed, same rule in reverse).
-// Each school year is one row, with dates taken ONLY from the district's own calendar (boiseschools.org →
-// School Calendars & Bell Times). UPDATE EACH YEAR: when the district publishes the next calendar, add its row.
-// Until the next year's first day is known, summer hours are published with no end date.
-export const BOISE_SCHOOL_YEARS: { year: string; firstDay: string; lastDay: string }[] = [
-  // 2026-27: first day Aug 12, 2026 (K-12); last day May 21, 2027 (K-12). Source: district 2026-2027 calendar,
-  // linked from https://www.boiseschools.org/205185_3 (checked 2026-12-19).
-  { year: '2026-27', firstDay: '2026-08-12', lastDay: '2027-05-21' },
-]
-
-const dayAfter = (ymd: string) => new Date(Date.parse(`${ymd}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
-const dayBefore = (ymd: string) => new Date(Date.parse(`${ymd}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
-
-const FALL_WINTER_SPEC = [
-  { dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'], opens: '09:30', closes: '19:00' },
-  { dayOfWeek: ['Friday'], opens: '09:30', closes: '18:00' },
-  { dayOfWeek: ['Saturday', 'Sunday'], opens: '09:30', closes: '17:00' },
-]
-const SUMMER_SPEC = [
-  { dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:30', closes: '18:00' },
-  { dayOfWeek: ['Saturday', 'Sunday'], opens: '09:30', closes: '17:00' },
-]
-
-// Open play hours for JSON-LD with validFrom/validThrough per season, so search engines switch seasons on the right
-// dates without a rebuild. Must match OPEN_PLAY_HOURS above.
-export const OPEN_PLAY_HOURS_SPEC = BOISE_SCHOOL_YEARS.flatMap((y, i) => {
-  const next = BOISE_SCHOOL_YEARS[i + 1]
-  const fall = FALL_WINTER_SPEC.map((h) => ({
-    '@type': 'OpeningHoursSpecification',
-    name: 'Open play (fall/winter)',
-    ...h,
-    validFrom: y.firstDay,
-    validThrough: y.lastDay,
-  }))
-  const summer = SUMMER_SPEC.map((h) => ({
-    '@type': 'OpeningHoursSpecification',
-    name: 'Open play (summer)',
-    ...h,
-    validFrom: dayAfter(y.lastDay),
-    ...(next ? { validThrough: dayBefore(next.firstDay) } : {}),
-  }))
-  return [...fall, ...summer]
-})
+// Open play seasons follow the Boise School District calendar: see src/lib/school-calendar.js (update it each year).
+export { BOISE_SCHOOL_YEARS, OPEN_PLAY_HOURS_SPEC } from './school-calendar.js'
 
 export const AREA_SERVED = ['Boise', 'Meridian', 'Garden City']
 
