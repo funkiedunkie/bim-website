@@ -1,4 +1,10 @@
 
+## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (Grok re-review lows 2–4)
+
+**Changed (from Grok's re-review Duncan pasted):** (2) camp cards read CFK `no_after_care_dates` and say "after care … (not offered on Dec 24 and Dec 31)" for upcoming dates only; (3) `/camps` Event JSON-LD is one Event per run of consecutive camp days (Winter Break: 3 events) instead of one span over Dec 25–27 and Jan 1–3; (4) summer open play hours now end on an estimated 2027-08-10 (52 weeks after 2026-08-12, minus a day) until the 2027-28 calendar is added, instead of having no end.
+**Evidence:** tests 11/11; build, verify-dist, check:redirects OK.
+**Live vs committed:** PR only; waiting on Duncan's word to publish.
+
 ## 2026-12-19 — Claude Code — `claude/project-thread-v2wbsv` (camp prices from CFK; open play seasons by school calendar)
 
 **Changed:** Duncan 2026-12-19: (1) "Open Play hours start when school gets out in the Boise School District"; (2) take the suggestion to read camp prices from CFK.

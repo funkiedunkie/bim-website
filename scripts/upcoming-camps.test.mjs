@@ -9,7 +9,7 @@ const rows = [
   { id: 42, title: 'The Great Fall Escape - Camp Day', description: 'Spy mystery.', time_slot: '9:00 AM - 3:00 PM', age_range: '5 - 12 Years', mode: 'days', available_days: [day('2026-11-03')], sessions: [], daily_rate: '87', weekly_rate: '350' },
   { id: 43, title: 'Thanksgiving Break Camp', description: 'Turkey Trot.', time_slot: '9:00 AM - 3:00 PM', age_range: '5 - 12 Years', mode: 'days', available_days: ['2026-11-23', '2026-11-24', '2026-11-25'].map(day), sessions: [], daily_rate: '87', weekly_rate: '350' },
   { id: 44, title: "Parents' Night Out - Heros and Ninjas", description: 'Superheroes.', time_slot: '5:00 PM - 9:00 PM', age_range: '4 - 11 Years', mode: 'days', available_days: [day('2026-11-14')], sessions: [], daily_rate: '51', weekly_rate: null },
-  { id: 45, sibling_pct: '10', before_care: '18', after_care: '25', lunch_rate: '6', show_care: 'true', show_lunch: null, title: 'Winter Break Camp', description: 'Please note: Bodies in Motion will close at 3:00 PM on December 24 and December 31.\n\nSpend Winter Break at BIM <with> fun! \n\n', time_slot: '9:00 AM - 3:00 PM', age_range: '5 - 12 Years', mode: 'days', available_days: ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-04'].map(day), sessions: [], daily_rate: '87', weekly_rate: '350' },
+  { id: 45, sibling_pct: '10', before_care: '18', after_care: '25', lunch_rate: '6', show_care: 'true', show_lunch: null, no_after_care: ['2026-12-24', '2026-12-31'], title: 'Winter Break Camp', description: 'Please note: Bodies in Motion will close at 3:00 PM on December 24 and December 31.\n\nSpend Winter Break at BIM <with> fun! \n\n', time_slot: '9:00 AM - 3:00 PM', age_range: '5 - 12 Years', mode: 'days', available_days: ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-04'].map(day), sessions: [], daily_rate: '87', weekly_rate: '350' },
   { id: 46, title: "Parents' Night out - Pajama Jam", description: 'Cozy night.', time_slot: '5:00 PM - 9:00 PM', age_range: '4 - 11 Years', mode: 'days', available_days: [day('2026-12-12')], sessions: [], daily_rate: '51', weekly_rate: null },
 ]
 const at = (iso) => Date.parse(iso)
@@ -120,7 +120,19 @@ test('Open Play "What’s on": dated specials drop off, CFK camps and evenings m
 test('camp cards show CFK add-on prices and sibling discount, and hide toggled-off add-ons', () => {
   const { camps } = upcomingFromRows(rows, at('2026-12-19T12:00:00-07:00'))
   const html = renderCampCards(camps)
-  assert.ok(html.includes('Optional, per day: before care (7:30–9:00 am) $18, after care (3:00–6:00 pm) $25, lunch $6. 10% off for each additional sibling.'), html)
+  assert.ok(html.includes('Optional, per day: before care (7:30–9:00 am) $18, after care (3:00–6:00 pm) $25 (not offered on Dec 24 and Dec 31), lunch $6. 10% off for each additional sibling.'), html)
   const off = upcomingFromRows([{ ...rows[3], show_care: 'false', show_lunch: 'false', sibling_pct: null }], at('2026-12-19T12:00:00-07:00'))
   assert.ok(!renderCampCards(off.camps).includes('camp-card__addons'))
+})
+
+test('runs split camp days at gaps, and past no-after-care dates drop off', () => {
+  let { camps } = upcomingFromRows(rows, at('2026-12-19T12:00:00-07:00'))
+  assert.deepEqual(camps[0].runs, [
+    { startIso: '2026-12-21T09:00:00-07:00', endIso: '2026-12-24T15:00:00-07:00' },
+    { startIso: '2026-12-28T09:00:00-07:00', endIso: '2026-12-31T15:00:00-07:00' },
+    { startIso: '2027-01-04T09:00:00-07:00', endIso: '2027-01-04T15:00:00-07:00' },
+  ])
+  ;({ camps } = upcomingFromRows(rows, at('2026-12-26T12:00:00-07:00')))
+  assert.deepEqual(camps[0].addOns.noAfterCareDates, ['2026-12-31'])
+  assert.ok(renderCampCards(camps).includes('(not offered on Dec 31)'))
 })

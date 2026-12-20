@@ -60,7 +60,8 @@ export const OPEN_PLAY_HOURS = {
 // of school; fall/winter hours return on the district's first day of school (assumed, same rule in reverse).
 // Each school year is one row, with dates taken ONLY from the district's own calendar (boiseschools.org →
 // School Calendars & Bell Times). UPDATE EACH YEAR: when the district publishes the next calendar, add its row.
-// Until the next year's first day is known, summer hours are published with no end date.
+// Until the next year's first day is known, summer hours end on an ESTIMATE: the same weekday 52 weeks after this
+// year's first day (2026-08-12 → 2027-08-11), so search engines never keep summer hours into the fall.
 export const BOISE_SCHOOL_YEARS: { year: string; firstDay: string; lastDay: string }[] = [
   // 2026-27: first day Aug 12, 2026 (K-12); last day May 21, 2027 (K-12). Source: district 2026-2027 calendar,
   // linked from https://www.boiseschools.org/205185_3 (checked 2026-12-19).
@@ -68,6 +69,8 @@ export const BOISE_SCHOOL_YEARS: { year: string; firstDay: string; lastDay: stri
 ]
 
 const dayAfter = (ymd: string) => new Date(Date.parse(`${ymd}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
+const estimatedNextFirstDay = (firstDay: string) =>
+  new Date(Date.parse(`${firstDay}T12:00:00Z`) + 364 * 86400000).toISOString().slice(0, 10)
 const dayBefore = (ymd: string) => new Date(Date.parse(`${ymd}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
 
 const FALL_WINTER_SPEC = [
@@ -96,7 +99,7 @@ export const OPEN_PLAY_HOURS_SPEC = BOISE_SCHOOL_YEARS.flatMap((y, i) => {
     name: 'Open play (summer)',
     ...h,
     validFrom: dayAfter(y.lastDay),
-    ...(next ? { validThrough: dayBefore(next.firstDay) } : {}),
+    validThrough: dayBefore(next ? next.firstDay : estimatedNextFirstDay(y.firstDay)),
   }))
   return [...fall, ...summer]
 })

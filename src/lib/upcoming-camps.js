@@ -33,6 +33,7 @@ export const CAMP_SELECT = [
   'lunch_rate:form_config->pricing->>lunch_daily_rate',
   'show_care:form_config->field_toggles->>show_extended_care',
   'show_lunch:form_config->field_toggles->>show_lunch_options',
+  'no_after_care:form_config->no_after_care_dates',
 ].join(',')
 
 /** Fetch the active camp rows from the CFK Supabase project (publishable key; camps are publicly readable). */
@@ -99,14 +100,18 @@ const nextDay = (ymd) => new Date(Date.parse(`${ymd}T12:00:00Z`) + 86400000).toI
  * Sorted YYYY-MM-DD dates → "December 21–24, December 28–31, 2026 and January 4, 2027".
  * Consecutive days are joined into a range; the year is added once per year.
  */
-export function formatDateRuns(dates) {
-  const sorted = [...new Set(dates)].sort()
+export function dateRuns(dates) {
   const runs = []
-  for (const d of sorted) {
+  for (const d of [...new Set(dates)].sort()) {
     const last = runs[runs.length - 1]
     if (last && nextDay(last.to) === d) last.to = d
     else runs.push({ from: d, to: d })
   }
+  return runs
+}
+
+export function formatDateRuns(dates) {
+  const runs = dateRuns(dates)
   const parts = runs.map((r, i) => {
     let text = month(r.from) + ' ' + day(r.from)
     if (r.to !== r.from) text += month(r.to) === month(r.from) ? `–${day(r.to)}` : ` – ${month(r.to)} ${day(r.to)}`
@@ -117,6 +122,10 @@ export function formatDateRuns(dates) {
   if (parts.length <= 1) return parts.join('')
   return parts.slice(0, -1).join('; ') + ' and ' + parts[parts.length - 1]
 }
+
+const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const shortDate = (ymd) => SHORT.format(new Date(`${ymd}T12:00:00Z`))
+const listJoin = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
 const spanDays = (from, to) => {
   const out = []
@@ -187,6 +196,9 @@ export function upcomingFromRows(rows, now = Date.now()) {
       startIso: isoAt(dates[0], slot.start),
       endIso: isoAt(endDate, slot.end),
       endsAt: ms(endDate, slot.end),
+      // One entry per stretch of consecutive camp days (e.g. Dec 21–24, Dec 28–31, Jan 4), so structured data never
+      // claims camp runs on the holidays in between.
+      runs: dateRuns(dates).map((r) => ({ startIso: isoAt(r.from, slot.start), endIso: isoAt(r.to, slot.end) })),
       time: formatTimeSlot(row.time_slot),
       ages: formatAges(row.age_range),
       priceText,
@@ -196,6 +208,8 @@ export function upcomingFromRows(rows, now = Date.now()) {
       addOns: {
         beforeCare: String(row.show_care) === 'false' ? null : Number(row.before_care) || null,
         afterCare: String(row.show_care) === 'false' ? null : Number(row.after_care) || null,
+        // Upcoming camp days with no after care (CFK form_config.no_after_care_dates, e.g. early-close holidays).
+        noAfterCareDates: (Array.isArray(row.no_after_care) ? row.no_after_care : []).filter((d) => dates.includes(d)).sort(),
         lunch: String(row.show_lunch) === 'false' ? null : Number(row.lunch_rate) || null,
       },
       blurb: cleanText(row.description),
@@ -220,7 +234,10 @@ export function renderCampCards(camps) {
     const a = c.addOns || {}
     const extras = [
       a.beforeCare ? `before care (7:30–9:00 am) ${money(a.beforeCare)}` : null,
-      a.afterCare ? `after care (3:00–6:00 pm) ${money(a.afterCare)}` : null,
+      a.afterCare
+        ? `after care (3:00–6:00 pm) ${money(a.afterCare)}` +
+          (a.noAfterCareDates?.length ? ` (not offered on ${listJoin(a.noAfterCareDates.map(shortDate))})` : '')
+        : null,
       a.lunch ? `lunch ${money(a.lunch)}` : null,
     ].filter(Boolean)
     const addOnLine = [
