@@ -8,14 +8,15 @@ import ProofPhotos from '../components/ProofPhotos.astro'
 import photoNinjaSpot from '../assets/photos/ninja-warrior-private-class.jpg'
 import galleryJobs2 from '../assets/photos/after-school-pals.jpg'
 import galleryJobs4 from '../assets/photos/dave-kickboxing.jpg'
+import ApplyForm from '../components/ApplyForm.astro'
 
 const title = 'Jobs at Bodies in Motion | Become a Motioneer in Boise, ID'
 const description =
   'Join the Bodies in Motion team in Boise, ID. We’re always looking for amazing people to become Motioneers: preschool, after school care, cafe, fitness, ninja warrior and more.'
 
 // TODO(Duncan): Rhea will evaluate form usage vs an external hiring site before choosing a replacement (2026-10-23).
-// TODO(Duncan): the Weebly "Motioneer application" form is not migrated (it posted to Weebly). Add a replacement application form
-// (api/contact.js could be reused) or link. Until then applicants are asked to email help@ or call.
+// The Weebly "Motioneer application" form was dropped at the Weebly cutover; restored 2026-12-21 (Brian's request, Duncan OK)
+// as <ApplyForm /> posting to /api/apply with a required resume upload. Emails go to help@ via Mailjet.
 // TODO(Duncan): no JobPosting schema on purpose: the old page has no concrete posting (no title/description/date posted/pay/employment
 // type for a specific opening). Add JobPosting JSON-LD only for real, current openings.
 // TODO(Duncan): pay, hours, minimum age and other benefits are not stated on the old page, so none are listed. The old page's only
@@ -91,7 +92,7 @@ const faq: FaqItem[] = [
   },
   {
     q: 'How do I apply?',
-    a: `Use our contact form (mention Motioneer / the position), email ${NAP.emailDisplay}, or call (208) 381-0587. Tell us which position or positions you are interested in, how soon you can start, your work history and any experience working with kids.`,
+    a: `Use the application form on this page and attach your resume, email ${NAP.emailDisplay}, or call (208) 381-0587. Tell us which position or positions you are interested in, how soon you can start, your work history and any experience working with kids.`,
   },
   {
     q: 'What does the application ask about?',
@@ -125,11 +126,11 @@ const browseGallery = [
   lead="We’re always looking for amazing people to join our team of Motioneers."
   heroImg={heroImg}
   heroAlt="Two Bodies in Motion staff in red shirts giving thumbs up in the gym"
-  ctaUrl="/contact"
-  ctaLabel="Apply via contact form"
+  ctaUrl="#apply"
+  ctaLabel="Apply now"
   ctaExternal={false}
   ctaHeading="Ready to become a Motioneer?"
-  ctaText={`Use our contact form (mention Motioneer), email ${NAP.emailDisplay}, or call (208) 381-0587 and tell us which position interests you.`}
+  ctaText={`Fill out the application form on this page and attach your resume, or email ${NAP.emailDisplay} or call (208) 381-0587.`}
   faq={faq}
 >
   <section class="section">
@@ -160,18 +161,15 @@ const browseGallery = [
         {positions.map((p) => <li>{p}</li>)}
       </ul>
 
-      <h2 id="apply">How to apply</h2>
+      <h2 id="apply-heading">How to apply</h2>
       <p>
-        Send a message through our <a href="/contact">contact form</a> (mention Motioneer and the position), email{' '}
-        <a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a>, or call <a href={NAP.phoneTel}>{NAP.phoneDisplay}</a>. Tell us which position
+        Fill out the application form below and attach your resume (PDF, DOC or DOCX, up to 3 MB). You can also email your
+        resume to <a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a> or call <a href={NAP.phoneTel}>{NAP.phoneDisplay}</a>. Tell us which position
         or positions you are interested in and how soon you can start, and include your work history and any experience
         working with kids. Our previous application also asked about your highest level of education, your hobbies and
         interests, and whether you are willing to get a background check.
       </p>
-      <div class="stub-actions">
-        <a class="btn-primary" href="/contact">Apply via contact form</a>
-        <a class="btn-outline" href={NAP.phoneTel}>Call {NAP.phoneDisplay}</a>
-      </div>
+      <ApplyForm />
     </div>
   </section>
 
