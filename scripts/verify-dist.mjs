@@ -32,7 +32,7 @@ const full = {
   jobs: '/jobs',
 }
 // Indexable full pages that are deliberately left out of the sitemap (utility pages).
-const notInSitemap = { waiver: '/waiver', privacy: '/privacy' }
+const notInSitemap = { waiver: '/waiver', privacy: '/privacy', terms: '/terms' }
 Object.assign(full, notInSitemap)
 // Care pages (incl. camps) carry ChildCare JSON-LD; the activity pages carry the EntertainmentBusiness node instead.
 const activity = new Set([
@@ -51,6 +51,7 @@ const activity = new Set([
   'jobs',
   'waiver',
   'privacy',
+  'terms',
 ])
 const errors = []
 
@@ -81,7 +82,7 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html') && f !== 
     } else if (!blocks.some((b) => hasType(b, 'ChildCare'))) errors.push(`${file}: missing ChildCare JSON-LD`)
     if (!types.includes('FAQPage')) errors.push(`${file}: missing FAQPage JSON-LD`)
     if (!/twitter:card" content="summary_large_image"/.test(html)) errors.push(`${file}: missing twitter:card summary_large_image`)
-    if (name !== 'index' && name !== 'privacy' && !blocks.some((b) => hasType(b, 'BreadcrumbList'))) errors.push(`${file}: missing BreadcrumbList JSON-LD`)
+    if (name !== 'index' && name !== 'privacy' && name !== 'terms' && !blocks.some((b) => hasType(b, 'BreadcrumbList'))) errors.push(`${file}: missing BreadcrumbList JSON-LD`)
     const faq = blocks.find((b) => b['@type'] === 'FAQPage')
     const visible = count(html, /<details class="[^"]*faq__item/g)
     if (faq && faq.mainEntity.length !== visible) errors.push(`${file}: ${faq.mainEntity.length} FAQ schema items vs ${visible} visible`)
