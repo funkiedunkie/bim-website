@@ -3,17 +3,7 @@
 // applicant's resume attached to help@ via Mailjet's Send API v3.1, using the same env vars as /api/contact:
 //   MAILJET_API_KEY, MAILJET_SECRET_KEY, CONTACT_FROM (required); CONTACT_TO (optional, defaults to help@).
 // Never logs applicant details (name, email, phone, note, resume or filename).
-export const POSITIONS = [
-  'Preschool Teacher',
-  'After School Care Leader',
-  'Shuttle Driver',
-  'Cafe Barista',
-  'Janitor',
-  'Fitness Instructor',
-  'Infant/Toddler Teacher',
-  'Ninja Warrior Coach',
-  'Other / General Application',
-]
+import { DEFAULT_POSITION, allowedPositions } from '../src/lib/open-positions.js'
 export const MAX_RESUME_BYTES = 3 * 1024 * 1024
 const MAX_BODY_BYTES = 4_400_000 // Vercel rejects request bodies over 4.5 MB
 const TO_DEFAULT = 'help@bodiesinmotionidaho.com'
@@ -37,7 +27,7 @@ export function safeFilename(name, ext) {
 }
 
 /** Returns { ok: true, value } or { ok: false, status, message, silent? }. */
-export function validateApplication(b) {
+export function validateApplication(b, openings) {
   const bad = (message, status = 400) => ({ ok: false, status, message })
   if (!b || typeof b !== 'object' || Array.isArray(b)) return bad('Invalid request')
   if (b.company) return { ok: false, status: 200, message: 'Thanks!', silent: true } // honeypot
@@ -45,12 +35,14 @@ export function validateApplication(b) {
   const name = str(b.name).slice(0, 120)
   const email = str(b.email).slice(0, 200)
   const phone = str(b.phone).slice(0, 40)
-  const position = str(b.position)
+  const allowed = allowedPositions(openings)
+  // General-only mode has no dropdown, so a missing position means the general application.
+  const position = str(b.position) || (allowed.length === 1 ? DEFAULT_POSITION : '')
   const note = str(b.note).slice(0, 3000)
   if (!name) return bad('Please enter your full name.')
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return bad('Please enter a valid email address.')
   if (!phone || phone.replace(/\D/g, '').length < 7) return bad('Please enter your phone number.')
-  if (!POSITIONS.includes(position)) return bad('Please choose the position you are applying for.')
+  if (!allowed.includes(position)) return bad('Please choose the position you are applying for.')
 
   const r = b.resume
   if (!r || typeof r !== 'object' || typeof r.data !== 'string' || !r.data) return bad('Please attach your resume (PDF, DOC or DOCX).')

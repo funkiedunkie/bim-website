@@ -1,23 +1,29 @@
 ---
 import { NAP } from '../lib/site'
-import { POSITIONS } from '../../api/apply.js'
+import { DEFAULT_POSITION, ACTIVE_OPENINGS, allowedPositions, showPositionDropdown } from '../lib/open-positions.js'
+const choices = allowedPositions(ACTIVE_OPENINGS)
+const dropdown = showPositionDropdown(ACTIVE_OPENINGS)
 // Kept for the mailto fallback when /api/apply is unavailable (a mailto cannot carry the resume, so we say so).
 const mailto = `mailto:${NAP.email}?subject=${encodeURIComponent('Job application')}`
 ---
 <form id="apply" class="contact-form apply-form" method="post" action="/api/apply" enctype="multipart/form-data" data-mailto={mailto} novalidate={false}>
-  <h2>Apply to become a Motioneer</h2>
-  <p class="apply-form__intro">Fill out this form and attach your resume. Applications go straight to our team.</p>
+  <h2>{dropdown ? 'Apply to become a Motioneer' : 'General Motioneer Application'}</h2>
+  <p class="apply-form__intro">{dropdown ? 'Fill out this form, choose the position you are applying for, and attach your resume. Applications go straight to our team.' : 'One application for all of our Motioneer positions. Fill out this form and attach your resume. Applications go straight to our team.'}</p>
   <noscript><p class="apply-form__help">This form needs JavaScript to attach your resume. Please email your resume to <a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a>.</p></noscript>
   <p class="contact-form__status" role="status" aria-live="polite" hidden></p>
   <label>Full Name* <input name="name" required maxlength="120" autocomplete="name" /></label>
   <label>Email* <input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
   <label>Phone* <input name="phone" type="tel" required maxlength="40" autocomplete="tel" /></label>
-  <label>Position Applying For*
-    <select name="position" required>
-      <option value="">Choose a position…</option>
-      {POSITIONS.map((p) => <option value={p}>{p}</option>)}
-    </select>
-  </label>
+  {dropdown ? (
+    <label>Position Applying For*
+      <select name="position" required>
+        <option value="">Choose a position…</option>
+        {choices.map((p) => <option value={p}>{p}</option>)}
+      </select>
+    </label>
+  ) : (
+    <input type="hidden" name="position" value={DEFAULT_POSITION} />
+  )}
   <label>Availability / Short Note <textarea name="note" rows="4" maxlength="3000" placeholder="When you can start, days and times you can work, and any experience working with kids"></textarea></label>
   <label>Resume*
     <input name="resume" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="apply-resume-help" />

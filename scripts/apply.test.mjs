@@ -1,21 +1,22 @@
 // node --test scripts/apply.test.mjs — job application endpoint (/api/apply) validation and Mailjet payload.
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import handler, { validateApplication, safeFilename, buildMailjetMessage, POSITIONS, MAX_RESUME_BYTES } from '../api/apply.js'
+import handler, { validateApplication, safeFilename, buildMailjetMessage, MAX_RESUME_BYTES } from '../api/apply.js'
+import { DEFAULT_POSITION, ACTIVE_OPENINGS, allowedPositions, showPositionDropdown } from '../src/lib/open-positions.js'
 
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n%%EOF\n')
 const doc = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(64)])
 const docx = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('....[Content_Types].xml....word/document.xml....')])
 const b64 = (b) => b.toString('base64')
 const good = (resume = { name: 'Jane Doe Resume.pdf', data: b64(pdf) }) => ({
-  name: 'Jane Doe', email: 'jane@example.com', phone: '(208) 555-0100', position: 'Ninja Warrior Coach', note: 'Weekday afternoons',
+  name: 'Jane Doe', email: 'jane@example.com', phone: '(208) 555-0100', position: 'General Motioneer Application', note: 'Weekday afternoons',
   company: '', resume,
 })
 
 test('valid PDF application passes and keeps fields', () => {
   const v = validateApplication(good())
   assert.equal(v.ok, true)
-  assert.equal(v.value.position, 'Ninja Warrior Coach')
+  assert.equal(v.value.position, 'General Motioneer Application')
   assert.equal(v.value.resume.ext, 'pdf')
   assert.equal(v.value.resume.filename, 'Jane Doe Resume.pdf')
   assert.ok(v.value.resume.buf.equals(pdf))
@@ -64,7 +65,7 @@ test('required text fields are validated', () => {
   assert.equal(validateApplication({ ...good(), email: 'a@b"><script>' }).ok, false)
   assert.equal(validateApplication({ ...good(), phone: '' }).ok, false)
   assert.equal(validateApplication({ ...good(), phone: '12' }).ok, false)
-  assert.equal(validateApplication({ ...good(), position: '' }).ok, false)
+  assert.equal(validateApplication({ ...good(), position: '' }).value.position, 'General Motioneer Application')
   assert.equal(validateApplication({ ...good(), position: 'CEO' }).ok, false)
   assert.equal(validateApplication({ ...good(), note: '' }).ok, true)
   assert.equal(validateApplication(null).ok, false)
@@ -93,7 +94,7 @@ test('Mailjet payload attaches the resume and sets ReplyTo to the applicant', ()
   assert.equal(msg.Attachments[0].ContentType, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
   assert.equal(msg.Attachments[0].Filename, 'Jane _b_.docx')
   assert.ok(Buffer.from(msg.Attachments[0].Base64Content, 'base64').equals(docx))
-  assert.match(msg.Subject, /^Job application: Ninja Warrior Coach \(Jane Doe\)$/)
+  assert.match(msg.Subject, /^Job application: General Motioneer Application \(Jane Doe\)$/)
   assert.match(msg.TextPart, /Weekday afternoons/)
   assert.equal(msg.CustomID, 'bim-website-apply')
   const h = validateApplication({ ...good(), note: '<img src=x onerror=alert(1)>' }).value
@@ -172,7 +173,32 @@ test('handler: 503 when Mailjet is not configured, 502 when Mailjet fails; no ap
   const all = logs.join(' ')
   for (const pii of ['Jane', 'jane@example.com', '555-0100', 'Weekday', 'Resume.pdf']) assert.ok(!all.includes(pii), pii)
 })
-test('positions list matches the /jobs page plus general application', () => {
-  assert.equal(POSITIONS.length, 9)
-  assert.equal(POSITIONS.at(-1), 'Other / General Application')
+test('default config: general Motioneer application only, no dropdown', () => {
+  assert.equal(DEFAULT_POSITION, 'General Motioneer Application')
+  assert.deepEqual(ACTIVE_OPENINGS, [])
+  assert.deepEqual(allowedPositions(), ['General Motioneer Application'])
+  assert.equal(showPositionDropdown(), false)
+  assert.equal(validateApplication(good()).value.position, 'General Motioneer Application')
+  // no dropdown: a missing position is treated as the general application
+  const a = good(); delete a.position
+  assert.equal(validateApplication(a).value.position, 'General Motioneer Application')
+  assert.equal(validateApplication({ ...good(), position: '' }).value.position, 'General Motioneer Application')
+  // roles that are not actively listed are rejected
+  assert.equal(validateApplication({ ...good(), position: 'Ninja Warrior Coach' }).ok, false)
+  assert.equal(validateApplication({ ...good(), position: 'Other / General Application' }).ok, false)
+})
+test('with ACTIVE_OPENINGS configured: listed roles plus the general application are accepted', () => {
+  const open = ['Preschool Teacher', 'Shuttle Driver']
+  assert.deepEqual(allowedPositions(open), ['Preschool Teacher', 'Shuttle Driver', 'General Motioneer Application'])
+  assert.equal(showPositionDropdown(open), true)
+  assert.equal(validateApplication({ ...good(), position: 'Preschool Teacher' }, open).value.position, 'Preschool Teacher')
+  assert.equal(validateApplication({ ...good(), position: 'Shuttle Driver' }, open).ok, true)
+  assert.equal(validateApplication({ ...good(), position: 'General Motioneer Application' }, open).ok, true)
+  assert.equal(validateApplication({ ...good(), position: 'Cafe Barista' }, open).ok, false)
+  // dropdown mode: a missing position is not assumed
+  assert.equal(validateApplication({ ...good(), position: '' }, open).ok, false)
+  // duplicates and the general label inside the list don't create a one-item dropdown
+  assert.deepEqual(allowedPositions(['General Motioneer Application']), ['General Motioneer Application'])
+  assert.equal(showPositionDropdown(['General Motioneer Application']), false)
+  assert.deepEqual(allowedPositions(['Cafe Barista', 'Cafe Barista', ' ']), ['Cafe Barista', 'General Motioneer Application'])
 })
