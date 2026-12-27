@@ -1,4 +1,11 @@
 
+## 2026-12-22 — Claude Code — `claude/project-thread-v2wbsv` (texting pages for Twilio, preview only)
+
+**Changed:** for re-registering Duncan's Twilio texting under BIM: `/privacy` texting section widened from job applicants/business inquiries to members, former members, adults asking about programs (applicants and business contacts kept), Twilio added to third parties, no-sharing promise kept; new `/terms` (Text Message Terms) linked in the footer, out of the sitemap like `/privacy`; contact form has an optional unchecked text-consent box. The form still only emails help@ via Mailjet (no database); a ticked box adds a consent line (number, Boise time, page, wording version and exact wording) to that email. Ticked box with no phone is refused with a plain message. Tests first: `scripts/sms-consent.test.mjs` (5).
+**Evidence:** 41/41 tests; build, verify-dist, check:redirects OK; `/api/contact` run locally with a fake Mailjet (400 without phone, consent line present when ticked, "No" when not).
+**Live vs committed:** preview only; waiting on Duncan's yes. Wording is the messaging thread's draft, not yet legally reviewed.
+**Open:** consent recorded only in the help@ email until the CRM records opt-ins; keyword (JOIN) and front-desk form opt-ins are not described on the public pages because they don't exist yet.
+
 ## 2026-12-21 — Grok (BIM Dev) — `grok/jobs-application-form` (PR #81: general Motioneer application per Brian)
 
 **Changed:** Brian replied in #bim-website (2026-12-21 5:34 PM MST): the form should be a general Motioneer application, since not all positions hire at the same time, and specific positions should be addable when hiring for one in particular. New shared config `src/lib/open-positions.js` (plain JS imported by both `src/components/ApplyForm.astro` and `api/apply.js`, like `src/lib/upcoming-camps.js`): `DEFAULT_POSITION = 'General Motioneer Application'`, `ACTIVE_OPENINGS = []`. With no active openings the form is headed "General Motioneer Application", has no dropdown, and sends a hidden `position` = general (the server also treats a missing position as general). With 1+ openings the form shows "Position Applying For" with those roles plus the general application, and `/api/apply` accepts only those. All resume, honeypot, origin, rate-limit and Reply-To checks unchanged.

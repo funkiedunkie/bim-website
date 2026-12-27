@@ -1,5 +1,6 @@
 ---
 import { NAP } from '../lib/site'
+import { SMS_CONSENT_TEXT } from '../lib/sms-consent.js'
 // Tour / Waitlist match api/contact.js PROGRAMS (kept from concept D).
 const programs = [
   'Infant & Toddler Care',
@@ -21,6 +22,11 @@ const mailto = `mailto:${NAP.email}?subject=${encodeURIComponent('Website inquir
   <label>Name* <input name="name" required maxlength="120" autocomplete="name" /></label>
   <label>Email* <input name="email" type="email" required maxlength="200" autocomplete="email" /></label>
   <label>Phone <input name="phone" type="tel" maxlength="40" autocomplete="tel" /></label>
+  <label class="contact-form__consent">
+    <input type="checkbox" name="sms_consent" value="yes" />
+    <span>{SMS_CONSENT_TEXT} See our <a href="/terms">Text Message Terms</a> and <a href="/privacy#text-messages">Privacy Policy</a>.</span>
+  </label>
+  <input type="hidden" name="page" value={Astro.url.pathname} />
   <label>Program
     <select name="program">{programs.map((p) => <option>{p}</option>)}</select>
   </label>
@@ -83,7 +89,7 @@ const mailto = `mailto:${NAP.email}?subject=${encodeURIComponent('Website inquir
         if (r.status === 400) { show(j.message || 'Please check the form.'); return }
         throw new Error()
       } catch {
-        const body = `Name: ${data.name}\nPhone: ${data.phone}\nProgram: ${data.program}\n\n${data.message}`
+        const body = `Name: ${data.name}\nPhone: ${data.phone}\nText consent: ${data.sms_consent === 'yes' ? 'yes' : 'no'}\nProgram: ${data.program}\n\n${data.message}`
         const href = `${form.dataset.mailto}&body=${encodeURIComponent(String(body))}`
         show(`Our form couldn't send right now. <a href="${href}">Open your email app</a> to send it to us instead.`)
       }
@@ -127,6 +133,18 @@ const mailto = `mailto:${NAP.email}?subject=${encodeURIComponent('Website inquir
     color: var(--ink);
   }
   .contact-form select option { color: #111; }
+  .contact-form label.contact-form__consent {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 0.6rem;
+    font-weight: 500;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .contact-form .contact-form__consent input { width: 1.2rem; height: 1.2rem; margin: 0.1rem 0 0; padding: 0; accent-color: var(--ink); }
+  .contact-form__consent a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
   .contact-form__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .contact-form__status {
     padding: 0.75rem 1rem;

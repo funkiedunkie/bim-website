@@ -23,7 +23,7 @@ const faq: FaqItem[] = [
   },
   {
     q: 'How do I stop text messages?',
-    a: 'Reply STOP to any message. You can opt out at any time. Message frequency varies, and message and data rates may apply.',
+    a: 'Reply STOP to any message. You can opt out at any time. Message frequency varies, and message and data rates may apply. See our Text Message Terms at /terms.',
   },
   {
     q: 'Do you sell my personal information?',
@@ -31,7 +31,7 @@ const faq: FaqItem[] = [
   },
   {
     q: 'What happens to the message I send through the contact form?',
-    a: `The form sends your name, email, phone number (if you give one), the program you chose and your message to our help inbox (${NAP.emailDisplay}). It is delivered by email through Mailjet, an email delivery service.`,
+    a: `The form sends your name, email, phone number (if you give one), the program you chose, your message and whether you opted in to texts to our help inbox (${NAP.emailDisplay}). It is delivered by email through Mailjet, an email delivery service.`,
   },
   {
     q: 'Does this website use cookies?',
@@ -61,7 +61,7 @@ const faq: FaqItem[] = [
       <p>
         This policy explains how Bodies in Motion collects, uses and protects any personal information you provide while
         using our website. We are committed to ensuring that your privacy is protected. It replaces the policy on our
-        previous website (last updated 6/19/2026). Effective date: October 26, 2026.
+        previous website (last updated 6/19/2026). Effective date: October 26, 2026. Text message section updated December 22, 2026.
       </p>
 
       <h2 id="collect">Information we collect</h2>
@@ -83,17 +83,29 @@ const faq: FaqItem[] = [
       <h2 id="forms">Contact form and email</h2>
       <p>
         If you use the form on our <a href="/contact">contact page</a>, we collect the name, email address, phone number
-        (optional), program and message you enter. The form sends them to our help inbox (<a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a>),
-        and the email is delivered through Mailjet, an email delivery service. If you email or call us directly, we receive
+        (optional), program and message you enter, and whether you ticked the optional box to get texts from us. The form sends them to our help inbox (<a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a>),
+        and the email is delivered through Mailjet, an email delivery service. If you tick the text box, that email also records
+        your number, the time, the page and the exact wording you agreed to. If you email or call us directly, we receive
         whatever you send us.
       </p>
 
       <h2 id="text-messages">Text messages (SMS)</h2>
       <p>
-        Bodies in Motion Idaho may send text messages (SMS) to individuals who have provided their phone number in
-        connection with a job application or business inquiry. Message frequency varies. Message and data rates may apply.
-        You may opt out at any time by replying STOP to any message. Mobile opt-in and consent to receive text messages
-        will not be shared with third parties or affiliates for marketing or promotional purposes.
+        If you opt in, Bodies in Motion may send text messages to the mobile number you gave us. This covers members,
+        former members, adults who asked about our programs, and job applicants or business contacts who gave us their
+        number. Opting in is your choice, for example with the optional box on our <a href="/contact">contact form</a>,
+        and it is never required to buy anything or join.
+      </p>
+      <p>
+        We use your mobile number only to send the messages you agreed to: notices about your account (such as a payment
+        problem), closures and schedule changes, events, and offers. Message frequency varies. Message and data rates
+        may apply. Reply HELP for help, or STOP at any time to stop texts. Full details are in our
+        <a href="/terms">Text Message Terms</a>.
+      </p>
+      <p>
+        We do not sell, rent or share mobile numbers or text opt-in information with third parties or affiliates for
+        their marketing or promotional purposes. Our texting provider (Twilio) handles your number only to deliver our
+        messages.
       </p>
 
       <h2 id="cookies">Cookies and analytics</h2>
@@ -115,6 +127,7 @@ const faq: FaqItem[] = [
         <li><strong>GymMaster</strong> for the online waiver portal.</li>
         <li><strong>Camps for Kids Idaho</strong> (campsforkidsidaho.com) for camp and event registration.</li>
         <li><strong>Mailjet</strong> for delivering contact form messages by email.</li>
+        <li><strong>Twilio</strong> for delivering text messages to people who opted in.</li>
         <li><strong>Google</strong>, for the map on our pages, fonts the site loads, and Google Tag Manager (which may load other measurement tools such as Meta’s pixel when we configure them there).</li>
         <li>Our <strong>Facebook, Instagram, X (Twitter) and YouTube</strong> pages, which we link to.</li>
       </ul>

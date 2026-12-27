@@ -1,0 +1,83 @@
+---
+import ActivityPage from '../layouts/ActivityPage.astro'
+import { NAP, type FaqItem } from '../lib/site'
+import heroImg from '../assets/strip2.jpg'
+
+// Text-message program terms. Twilio's 10DLC campaign registration requires a public terms URL that
+// describes the program, frequency, rates, HELP/STOP, carrier liability and support contact.
+// Keep in step with the consent wording in src/lib/sms-consent.js and the privacy page's #text-messages section.
+// TODO(Duncan): LEGAL REVIEW, same as the privacy page.
+
+const title = 'Text Message Terms | Bodies in Motion, Boise, ID'
+const description =
+  'Terms for text messages from Bodies in Motion in Boise, Idaho: what we text, how often, how to get help and how to opt out by replying STOP.'
+
+const faq: FaqItem[] = [
+  {
+    q: 'How do I stop getting texts from Bodies in Motion?',
+    a: 'Reply STOP to any of our texts. You will get one text confirming that you are unsubscribed, and no more after that. Reply START to sign up again.',
+  },
+  {
+    q: 'Do I have to agree to texts to become a member?',
+    a: 'No. Texts are optional. Consent is not a condition of any purchase or membership.',
+  },
+  {
+    q: 'How do I get help with your texts?',
+    a: `Reply HELP to any of our texts, call ${NAP.phoneDisplay}, or email ${NAP.emailDisplay}.`,
+  },
+]
+---
+
+<ActivityPage
+  title={title}
+  description={description}
+  path="/terms"
+  eyebrow="Text messages"
+  h1="Text Message Terms"
+  lead="What you agree to when you sign up for text messages from Bodies in Motion, and how to stop them."
+  heroImg={heroImg}
+  heroAlt="A laughing child in a red cap with other children in front of a wall of number cards"
+  ctaUrl="/contact"
+  ctaLabel="Contact us"
+  ctaExternal={false}
+  ctaHeading="Questions about our texts?"
+  ctaText={`Reply HELP to any text, call ${NAP.phoneDisplay}, or email ${NAP.emailDisplay}.`}
+  faq={faq}
+>
+  <section class="section">
+    <div class="section__inner section__inner--read prose">
+      <p>Effective date: December 22, 2026.</p>
+
+      <h2 id="program">Bodies in Motion texts</h2>
+      <p>
+        If you opt in, Bodies in Motion sends recurring text messages about your account (such as a payment problem),
+        closures and schedule changes, events, and offers on our programs. We text adults only: members, former members
+        and people who asked about our programs. Messages may be sent using automated technology.
+      </p>
+      <ul class="bullets">
+        <li><strong>Frequency:</strong> message frequency varies.</li>
+        <li><strong>Cost:</strong> message and data rates may apply, according to your mobile plan.</li>
+        <li><strong>Help:</strong> reply HELP to any text, call <a href={NAP.phoneTel}>{NAP.phoneDisplay}</a>, or email <a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a>.</li>
+        <li><strong>Stop:</strong> reply STOP to cancel at any time. You will get one text confirming that you are unsubscribed, and no more after that. Reply START to sign up again.</li>
+        <li><strong>Optional:</strong> consent to texts is not required to buy anything or become a member.</li>
+      </ul>
+
+      <h2 id="carriers">Carriers</h2>
+      <p>Mobile carriers are not liable for delayed or undelivered messages.</p>
+
+      <h2 id="privacy">Your privacy</h2>
+      <p>
+        We do not sell, rent or share mobile numbers or text opt-in information with third parties or affiliates for
+        their marketing or promotional purposes. See the text message section of our
+        <a href="/privacy#text-messages">Privacy Policy</a>.
+      </p>
+
+      <h2 id="contact">Contact us</h2>
+      <ul class="bullets">
+        <li><strong>Phone:</strong> <a href={NAP.phoneTel}>{NAP.phoneDisplay}</a></li>
+        <li><strong>Email:</strong> <a href="mailto:help@bodiesinmotionidaho.com">help@bodiesinmotionidaho.com</a></li>
+        <li><strong>Mail:</strong> {NAP.name}, {NAP.street}, {NAP.city}, {NAP.state} {NAP.zip}</li>
+      </ul>
+    </div>
+  </section>
+</ActivityPage>
