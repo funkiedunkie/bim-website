@@ -3,7 +3,8 @@ import { Image, getImage } from 'astro:assets'
 import Base from '../layouts/Base.astro'
 import Faq from '../components/Faq.astro'
 import Location from '../components/Location.astro'
-import { NAP, LINKS, LICENSE_NUMBER, SITE_URL, CHILDCARE_OPENING_HOURS, childCareSchema, faqSchema, type FaqItem } from '../lib/site'
+import OpenPlayEvent, { OPEN_PLAY_EVENT_ENDS } from '../components/OpenPlayEvent.astro'
+import { NAP, LINKS, LICENSE_NUMBER, SITE_URL, CHILDCARE_OPENING_HOURS, childCareSchema, faqSchema, eventSchema, type FaqItem } from '../lib/site'
 import ninjaImg from '../assets/photos/web-summer-camp-ninja-warrior_orig.jpg'
 import ropesImg from '../assets/photos/super-birthday-ropes-web_1_orig.jpg'
 import zoeyImg from '../assets/photos/zoey-toddler-2.jpeg'
@@ -120,10 +121,23 @@ const faq: FaqItem[] = [
   },
 ]
 
-const jsonLd = [
+const jsonLd: object[] = [
   childCareSchema({ description, openingHours: [...CHILDCARE_OPENING_HOURS] }),
   faqSchema(faq),
 ]
+// Event structured data only while the event is upcoming at build time; the card itself hides at client time.
+if (Date.now() < Date.parse(OPEN_PLAY_EVENT_ENDS)) {
+  const { typicalAgeRange: _age, ...openPlayEvent } = eventSchema({
+    name: 'Let’s Play! Organized Open Play',
+    description: 'Stress free play date! Grab your buddies and come hang out after hours for just $5. Friday, January 29, 6–8 PM. The cafe will be open for food and drinks to purchase.',
+    startDate: '2027-01-29T18:00:00-07:00',
+    endDate: '2027-01-29T20:00:00-07:00',
+    url: `${SITE_URL}/#open-play-event`,
+    price: '5',
+    typicalAgeRange: '',
+  })
+  jsonLd.push(openPlayEvent)
+}
 const homeOg = await getImage({ src: zoeyImg, width: 1200 })
 const ogImage = SITE_URL + homeOg.src
 const bubbleColors = ['var(--o)', 'var(--bl)', 'var(--lime)']
@@ -151,6 +165,8 @@ const bubbleColors = ['var(--o)', 'var(--bl)', 'var(--lime)']
       </div>
     </div>
   </section>
+
+  <OpenPlayEvent />
 
   <div class="marquee-wrap" aria-hidden="true">
     <div class="marquee">
