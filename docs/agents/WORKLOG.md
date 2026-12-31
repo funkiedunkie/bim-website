@@ -1,4 +1,10 @@
 
+
+## 2026-12-31 — Grok (BIM Dev) — grok/ninja-schedule-jan4 (new 10+ ninja class and schedule per Brian)
+
+**Changed:** Brian asked in #bim-website (2026-12-30 4:10 PM MST) to announce "New Class for ages 10+ (9+ with a Blue Band) being added Monday, January 4th!" and update the ninja schedule effective January 4: Mon & Wed 4:30-5:15 ages 5-8, 5:25-6:10 ages 9+, 6:20-7:05 ages 10+ (9+ with Blue Band); Tue & Thu 4:30-5:15 ages 9+, 5:25-6:10 ages 5-8, 6:20-7:05 ages 10+ (9+ with Blue Band). Updated /ninja-warrior schedule list, the announcement line above it, the intro age-group sentence, and the ages and schedule FAQ answers (also FAQ JSON-LD). Free-trial buttons unchanged (still 5-8 and 9+). No migration, env vars or spend.
+**Live vs committed:** Branch/PR only at commit time.
+
 ## 2026-12-30 — Grok (BIM Dev) — grok/open-play-night-theme (night theme for homepage Open Play card)
 
 **Changed:** Duncan liked the live Open Play card and asked for a kid-friendly dark navy theme with moon and stars, the moon having a face. Restyled src/components/OpenPlayEvent.astro with a deep navy background, cream and yellow headline, amber RSVP button, scattered twinkling stars and dots (animation disabled for prefers-reduced-motion), and a new inline SVG full moon with a smiling face (src/components/OpenPlayMoon.astro). The RSVP dialog header matches. Copy, two-column desktop / stacked mobile layout, auto-hide, JSON-LD and RSVP handler and recipient are unchanged. No migration, env vars or spend.
