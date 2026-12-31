@@ -6,11 +6,38 @@
 // using the same data-expires + ExpiryScript mechanism as the Trunk or Treat items.
 import ExpiryScript from './ExpiryScript.astro'
 import { NAP } from '../lib/site'
+import OpenPlayMoon from './OpenPlayMoon.astro'
+
+// Decorative night-sky stars and dots. 'edge' marks the few kept on mobile, where they must not crowd the copy.
+const stars = [
+  { x: 3, y: 6, size: 22, kind: 'star' },
+  { x: 52, y: 5, size: 18, kind: 'star' },
+  { x: 57.5, y: 50, size: 14, kind: 'star' },
+  { x: 97, y: 97, size: 4, kind: 'dot' },
+  { x: 2.5, y: 93, size: 16, kind: 'star' },
+  { x: 30, y: 3, size: 4, kind: 'dot' },
+  { x: 44, y: 12, size: 3, kind: 'dot' },
+  { x: 58, y: 30, size: 5, kind: 'dot' },
+  { x: 48, y: 96, size: 5, kind: 'dot', edge: true },
+  { x: 78, y: 2, size: 4, kind: 'dot', edge: true },
+  { x: 98, y: 8, size: 20, kind: 'star' },
+  { x: 70, y: 97, size: 3, kind: 'dot' },
+  { x: 1.2, y: 48, size: 4, kind: 'dot' },
+  { x: 18, y: 98, size: 3, kind: 'dot', edge: true },
+  { x: 88, y: 97, size: 16, kind: 'star' },
+]
 
 export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 PM MST
 ---
 <section class="ople" data-expires={OPEN_PLAY_EVENT_ENDS} aria-labelledby="ople-h" id="open-play-event">
   <div class="ople__card">
+    <div class="ople__sky" aria-hidden="true">
+      {stars.map((st, i) => (
+        <span class:list={['ople__star', st.kind === 'dot' && 'ople__star--dot', st.edge && 'ople__star--edge']} style={'--x:' + st.x + '%;--y:' + st.y + '%;--s:' + st.size + 'px;--d:' + ((i % 5) * -0.7) + 's'}>
+          {st.kind === 'star' && <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2l3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.75 5.82 21l1.18-6.87-5-4.87 6.91-1z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>}
+        </span>
+      ))}
+    </div>
     <div class="ople__copy">
       <p class="ople__badge">🎉 Friday, January 29 · 6–8 PM</p>
       <h2 id="ople-h" class="ople__title"><span>Let’s Play!</span> Organized Open Play</h2>
@@ -20,7 +47,15 @@ export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 
       <p class="ople__where">📍 {NAP.name}, {NAP.street}, {NAP.city}</p>
     </div>
     <div class="ople__side">
-      <div class="ople__price" aria-hidden="true"><b>$5</b><span>after-hours<br />play date</span></div>
+      <div class="ople__moonrow">
+        <div class="ople__moonwrap" aria-hidden="true">
+          <OpenPlayMoon class="ople__moon" />
+          <svg class="ople__spark ople__spark--a" viewBox="0 0 24 24" focusable="false"><path d="M12 2l3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.75 5.82 21l1.18-6.87-5-4.87 6.91-1z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+          <svg class="ople__spark ople__spark--b" viewBox="0 0 24 24" focusable="false"><path d="M12 2l3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.75 5.82 21l1.18-6.87-5-4.87 6.91-1z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+          <span class="ople__moondot"></span>
+        </div>
+        <div class="ople__price" aria-hidden="true"><b>$5</b><span>after-hours<br />play date</span></div>
+      </div>
       <button type="button" class="btn-primary btn-lg ople__rsvp" data-open-ople-rsvp aria-haspopup="dialog" aria-controls="ople-dialog">RSVP now</button>
       <p class="ople__hint">Tell us who’s coming so we can get ready for you!</p>
     </div>
@@ -29,9 +64,17 @@ export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 
   <dialog id="ople-dialog" class="ople-dialog" aria-labelledby="ople-dialog-title">
     <div class="ople-dialog__panel">
       <button type="button" class="ople-dialog__close" aria-label="Close RSVP form">✕</button>
-      <p class="ople__badge">Friday, January 29 · 6–8 PM · $5</p>
-      <h2 id="ople-dialog-title">RSVP for Let’s Play!</h2>
-      <p class="ople-dialog__intro">Organized Open Play at {NAP.name}. We can’t wait to see you!</p>
+      <div class="ople-dialog__head">
+        <div class="ople-dialog__headcopy">
+        <p class="ople__badge">Friday, January 29 · 6–8 PM · $5</p>
+        <h2 id="ople-dialog-title">RSVP for Let’s Play!</h2>
+        <p class="ople-dialog__intro">Organized Open Play at {NAP.name}. We can’t wait to see you!</p>
+        </div>
+        <div class="ople-dialog__moon" aria-hidden="true">
+          <OpenPlayMoon class="ople__moon" />
+          <svg class="ople__spark ople__spark--a" viewBox="0 0 24 24" focusable="false"><path d="M12 2l3.09 6.26 6.91 1-5 4.87 1.18 6.87L12 17.75 5.82 21l1.18-6.87-5-4.87 6.91-1z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+        </div>
+      </div>
       <p class="ople-dialog__status" role="status" aria-live="polite" hidden></p>
       <form id="ople-form" method="post" action="/api/open-play-rsvp" novalidate>
         <label class="ople-dialog__field"><span>First name *</span>
@@ -97,7 +140,7 @@ export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 
 </script>
 
 <style>
-  .ople { max-width: 1400px; margin: auto; padding: clamp(28px, 4vw, 48px) clamp(16px, 4vw, 48px) 8px; }
+  .ople { --night: #0b1740; --night-2: #152a68; --night-3: #1b3278; --night-cream: #fff6df; --night-soft: #dce4ff; max-width: 1400px; margin: auto; padding: clamp(28px, 4vw, 48px) clamp(16px, 4vw, 48px) 8px; }
   .ople[hidden] { display: none !important; }
   .ople__card {
     position: relative;
@@ -105,60 +148,99 @@ export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 
     grid-template-columns: 1.5fr 1fr;
     gap: clamp(20px, 4vw, 48px);
     align-items: center;
-    background: var(--surface-2);
+    background: radial-gradient(ellipse at 85% 15%, #1b3278 0%, transparent 55%), linear-gradient(135deg, var(--night) 0%, #10225a 100%);
+    color: var(--night-cream);
     border: 3px solid var(--ink);
     border-radius: var(--radius);
     box-shadow: 8px 8px 0 var(--ink);
-    padding: clamp(22px, 4vw, 44px);
+    padding: clamp(28px, 4vw, 48px) clamp(22px, 4vw, 44px);
     overflow: hidden;
   }
-  .ople__card::before, .ople__card::after {
-    content: '';
-    position: absolute;
-    border-radius: 50%;
-    pointer-events: none;
-  }
-  .ople__card::before { width: 180px; height: 180px; background: var(--bl); opacity: .35; top: -80px; left: -60px; }
-  .ople__card::after { width: 140px; height: 140px; background: var(--o); opacity: .25; bottom: -70px; right: 30%; }
-  .ople__copy, .ople__side { position: relative; z-index: 1; }
+  .ople__copy, .ople__side { position: relative; z-index: 1; min-width: 0; }
+  .ople__sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .ople__star { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); transform: translate(-50%, -50%); color: #ffe98f; display: block; }
+  .ople__star svg { display: block; width: 100%; height: 100%; }
+  .ople__star--dot { background: var(--night-cream); border-radius: 50%; }
   .ople__badge {
     display: inline-block; margin: 0 0 12px; padding: 6px 14px;
-    border: 2.5px solid var(--ink); border-radius: 999px; background: var(--o); color: var(--ink);
+    border: 2px solid #9db4ff; border-radius: 999px; background: #1d347c; color: var(--night-cream);
     font-weight: 800; font-size: 0.9rem;
   }
-  .ople__title { font-family: var(--display); font-weight: 800; line-height: .98; font-size: clamp(2.1rem, 4.6vw, 3.8rem); margin: 0; }
-  .ople__title span { display: block; color: var(--accent-text); }
-  .ople__tag { font-family: var(--display); font-weight: 700; font-size: 1.25rem; margin: 10px 0 0; }
-  .ople__body { font-size: 1.1rem; line-height: 1.55; margin: 12px 0 0; max-width: 56ch; }
-  .ople__cafe { display: inline-block; margin: 14px 0 0; padding: 8px 14px; background: var(--y); border: 2.5px solid var(--ink); border-radius: var(--radius-sm); font-weight: 700; }
-  .ople__where { margin: 12px 0 0; font-weight: 600; color: var(--muted); }
+  .ople__card .ople__title { font-family: var(--display); font-weight: 800; line-height: .98; font-size: clamp(2.1rem, 4.6vw, 3.8rem); margin: 0; color: var(--night-cream); }
+  .ople__card .ople__title span { display: block; color: #ffe27d; }
+  .ople__tag { font-family: var(--display); font-weight: 700; font-size: 1.25rem; margin: 10px 0 0; color: #bfe6ff; }
+  .ople__body { font-size: 1.1rem; line-height: 1.55; margin: 12px 0 0; max-width: 56ch; color: var(--night-cream); }
+  .ople__cafe { display: inline-block; margin: 14px 0 0; padding: 8px 14px; background: #1b3278; color: var(--night-cream); border: 2px solid #9db4ff; border-radius: var(--radius-sm); font-weight: 700; }
+  .ople__where { margin: 12px 0 0; font-weight: 600; color: var(--night-soft); }
   .ople__side {
-    display: grid; justify-items: center; gap: 16px; text-align: center;
-    background: var(--surface); border: 3px solid var(--ink); border-radius: var(--radius);
-    box-shadow: 5px 5px 0 var(--bl); padding: clamp(18px, 3vw, 30px);
+    display: grid; justify-items: center; gap: 14px; text-align: center;
+    background: rgba(8, 17, 51, .62); border: 2px solid #647cbe; border-radius: var(--radius);
+    box-shadow: 5px 5px 0 #4cc9f0; padding: clamp(18px, 2.5vw, 28px); color: var(--night-cream);
   }
+  .ople__moonrow { display: grid; justify-items: center; gap: 8px; }
+  .ople__moonwrap { position: relative; width: 144px; padding: 0; }
+  .ople :global(.ople__moon) { display: block; width: 100%; height: auto; rotate: -6deg; }
+  .ople__spark { position: absolute; color: #ffe98f; width: 22px; height: 22px; }
+  .ople__spark--a { left: -34px; top: 22px; }
+  .ople__spark--b { right: -30px; bottom: 20px; width: 15px; height: 15px; color: #fff6df; }
+  .ople__moondot { position: absolute; right: -12px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: #fff6df; }
   .ople__price { display: flex; align-items: center; gap: 12px; }
-  .ople__price b { font-family: var(--display); font-size: clamp(3.2rem, 6vw, 4.8rem); line-height: 1; color: var(--accent-text); rotate: -4deg; display: inline-block; }
-  .ople__price span { font-weight: 800; text-align: left; line-height: 1.15; }
-  .ople__rsvp { justify-content: center; font-size: 1.15rem; padding: 16px 40px; background: var(--o); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-weight: 800; }
-  .ople__rsvp:hover { background: var(--y); }
-  .ople__hint { margin: 0; font-size: .95rem; color: var(--muted); font-weight: 600; }
+  .ople__price b { font-family: var(--display); font-size: clamp(3.2rem, 6vw, 4.2rem); line-height: 1; color: #ffe27d; rotate: -4deg; display: inline-block; }
+  .ople__price span { font-weight: 800; text-align: left; line-height: 1.15; color: var(--night-cream); }
+  .ople .ople__rsvp { justify-content: center; font-size: 1.15rem; padding: 16px 40px; background: #ffb84d; color: #0b1740; border: 3px solid #fff6df; box-shadow: 4px 4px 0 #000824; font-weight: 800; }
+  .ople .ople__rsvp:hover { background: #ffe27d; border-color: #fff6df; }
+  .ople__hint { margin: 0; font-size: .95rem; color: var(--night-soft); font-weight: 600; }
+  .ople__card :focus-visible, .ople-dialog__close:focus-visible { outline: 3px solid #fff6df; outline-offset: 4px; }
+
   @media (max-width: 860px) {
     .ople__card { grid-template-columns: 1fr; }
+    .ople__star:not(.ople__star--edge) { display: none; }
+    .ople__moonrow { grid-template-columns: auto auto; align-items: center; gap: 12px; }
+    .ople__price { gap: 8px; }
+    .ople__price b { font-size: 3.2rem; }
+    .ople__price span { font-size: .9rem; white-space: nowrap; }
+    .ople__moonwrap { width: 86px; }
+    .ople__spark--a { left: -14px; top: 8px; width: 14px; height: 14px; }
+    .ople__spark--b { display: none; }
+    .ople__moondot { right: -4px; top: 2px; }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .ople__star, .ople__spark { animation: ople-twinkle 4.8s ease-in-out infinite; animation-delay: var(--d, -1.5s); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ople__star, .ople__spark { animation: none; }
+  }
+  @keyframes ople-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
   .ople-dialog { margin: auto; padding: 0; border: none; background: transparent; max-width: min(480px, calc(100vw - 24px)); width: 100%; }
-  .ople-dialog::backdrop { background: rgba(20, 18, 58, .55); }
+  .ople-dialog::backdrop { background: rgba(5, 12, 38, .7); }
   .ople-dialog__panel {
     position: relative; background: var(--surface); border: 3px solid var(--ink); border-radius: var(--radius);
-    box-shadow: 6px 6px 0 var(--o); padding: clamp(20px, 5vw, 32px);
+    box-shadow: 6px 6px 0 #4cc9f0; padding: clamp(20px, 5vw, 28px); overflow: hidden;
   }
+  .ople-dialog__head {
+    display: flex; align-items: center; gap: 8px;
+    margin: calc(-1 * clamp(20px, 5vw, 28px)) calc(-1 * clamp(20px, 5vw, 28px)) 18px;
+    padding: clamp(20px, 5vw, 28px);
+    position: relative;
+    background: radial-gradient(ellipse at 90% 80%, #1b3278 0%, transparent 65%), linear-gradient(135deg, var(--night), #10225a);
+    color: var(--night-cream);
+  }
+  .ople-dialog__headcopy { flex: 1; min-width: 0; padding-right: 0; }
+  .ople-dialog__moon { position: relative; width: 92px; flex: none; margin-top: 38px; }
+  .ople-dialog__moon .ople__spark--a { left: -6px; top: -12px; width: 15px; height: 15px; }
   .ople-dialog__close {
-    position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%;
-    border: 2.5px solid var(--ink); background: var(--cream); font-size: 1rem; cursor: pointer;
+    position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; border-radius: 50%;
+    border: 2.5px solid var(--ink); background: var(--cream); color: var(--ink); font-size: 1rem; cursor: pointer;
   }
-  .ople-dialog h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.1rem); margin: 0; }
-  .ople-dialog__intro { margin: 6px 0 14px; color: var(--muted); font-weight: 500; }
+  .ople-dialog__head h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.1rem); margin: 0; color: #ffe27d; line-height: 1.05; }
+  .ople-dialog__intro { margin: 6px 0 0; color: var(--night-cream); font-weight: 500; }
+  @media (max-width: 400px) {
+    .ople-dialog__head { gap: 4px; }
+    .ople-dialog__moon { width: 62px; margin-top: 32px; }
+    .ople-dialog__head .ople__badge { font-size: .78rem; padding: 4px 9px; }
+  }
   .ople-dialog form { display: grid; gap: 14px; }
   .ople-dialog__field { display: grid; gap: 6px; font-weight: 700; font-size: .95rem; }
   .ople-dialog input {
@@ -167,7 +249,8 @@ export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 
   }
   .ople-dialog input:focus { outline: none; background: #fff; box-shadow: 3px 3px 0 var(--o); }
   .ople-dialog__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-  .ople-dialog__submit { justify-content: center; }
+  .ople .ople-dialog__submit { justify-content: center; background: #ffb84d; color: #0b1740; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-weight: 800; }
+  .ople .ople-dialog__submit:hover { background: #ffe27d; }
   .ople-dialog__status { margin: 0 0 12px; padding: .8rem 1rem; border-radius: var(--radius-sm); border: 2.5px solid var(--ink); background: var(--y); font-weight: 600; }
   .ople-dialog__status[data-kind='error'] { background: #ffe1d9; }
 </style>
