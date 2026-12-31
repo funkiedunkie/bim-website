@@ -1,0 +1,173 @@
+---
+// Homepage plug for "Let's Play: Organized Open Play" (Duncan, 2026-12-30). Details from the event flyer:
+// "Stress free play date!", January 29th from 6-8 PM, "Grab your buddies and come hangout after hours for just 5 dollars!",
+// "Cafe will be open for food and drinks to purchase!"
+// Static site, so the card is hidden at client time once the event ends (Jan 29, 2027 8:00 PM America/Boise),
+// using the same data-expires + ExpiryScript mechanism as the Trunk or Treat items.
+import ExpiryScript from './ExpiryScript.astro'
+import { NAP } from '../lib/site'
+
+export const OPEN_PLAY_EVENT_ENDS = '2027-01-30T03:00:00Z' // Jan 29, 2027 8:00 PM MST
+---
+<section class="ople" data-expires={OPEN_PLAY_EVENT_ENDS} aria-labelledby="ople-h" id="open-play-event">
+  <div class="ople__card">
+    <div class="ople__copy">
+      <p class="ople__badge">🎉 Friday, January 29 · 6–8 PM</p>
+      <h2 id="ople-h" class="ople__title"><span>Let’s Play!</span> Organized Open Play</h2>
+      <p class="ople__tag">Stress free play date!</p>
+      <p class="ople__body">Grab your buddies and come hang out after hours for just $5! Our organized open play night is all about easy, happy play with friends. Come climb, slide, swing and laugh together while the grown-ups relax.</p>
+      <p class="ople__cafe">☕ The cafe will be open for food and drinks to purchase!</p>
+      <p class="ople__where">📍 {NAP.name}, {NAP.street}, {NAP.city}</p>
+    </div>
+    <div class="ople__side">
+      <div class="ople__price" aria-hidden="true"><b>$5</b><span>after-hours<br />play date</span></div>
+      <button type="button" class="btn-primary btn-lg ople__rsvp" data-open-ople-rsvp aria-haspopup="dialog" aria-controls="ople-dialog">RSVP now</button>
+      <p class="ople__hint">Tell us who’s coming so we can get ready for you!</p>
+    </div>
+  </div>
+
+  <dialog id="ople-dialog" class="ople-dialog" aria-labelledby="ople-dialog-title">
+    <div class="ople-dialog__panel">
+      <button type="button" class="ople-dialog__close" aria-label="Close RSVP form">✕</button>
+      <p class="ople__badge">Friday, January 29 · 6–8 PM · $5</p>
+      <h2 id="ople-dialog-title">RSVP for Let’s Play!</h2>
+      <p class="ople-dialog__intro">Organized Open Play at {NAP.name}. We can’t wait to see you!</p>
+      <p class="ople-dialog__status" role="status" aria-live="polite" hidden></p>
+      <form id="ople-form" method="post" action="/api/open-play-rsvp" novalidate>
+        <label class="ople-dialog__field"><span>First name *</span>
+          <input name="firstName" required maxlength="60" autocomplete="given-name" />
+        </label>
+        <label class="ople-dialog__field"><span>Email *</span>
+          <input name="email" type="email" required maxlength="200" autocomplete="email" />
+        </label>
+        <label class="ople-dialog__field"><span>How many people are coming? *</span>
+          <input name="people" type="number" required min="1" max="20" step="1" inputmode="numeric" value="1" />
+        </label>
+        <div class="ople-dialog__hp" aria-hidden="true"><label>Company <input name="company" tabindex="-1" autocomplete="off" /></label></div>
+        <button type="submit" class="btn-primary ople-dialog__submit">Send my RSVP</button>
+      </form>
+    </div>
+  </dialog>
+</section>
+<ExpiryScript />
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#ople-dialog')
+  const opener = document.querySelector<HTMLButtonElement>('[data-open-ople-rsvp]')
+  if (dialog && opener) {
+    const form = dialog.querySelector<HTMLFormElement>('#ople-form')!
+    const status = dialog.querySelector<HTMLElement>('.ople-dialog__status')!
+    const show = (msg: string, kind: 'ok' | 'error') => { status.hidden = false; status.textContent = msg; status.dataset.kind = kind }
+    opener.addEventListener('click', () => {
+      if (typeof dialog.showModal === 'function') dialog.showModal()
+      else dialog.setAttribute('open', '')
+      form.querySelector<HTMLInputElement>('input[name=firstName]')?.focus()
+    })
+    dialog.querySelector('.ople-dialog__close')?.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close() })
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const firstName = (form.elements.namedItem('firstName') as HTMLInputElement)
+      const email = (form.elements.namedItem('email') as HTMLInputElement)
+      const people = (form.elements.namedItem('people') as HTMLInputElement)
+      if (!firstName.value.trim()) { show('Please enter your first name.', 'error'); firstName.focus(); return }
+      if (!email.checkValidity() || !email.value.trim()) { show('Please enter a valid email address.', 'error'); email.focus(); return }
+      const n = Number(people.value)
+      if (!/^\d+$/.test(people.value.trim()) || n < 1 || n > 20) { show('Please enter how many people are coming (1–20).', 'error'); people.focus(); return }
+      const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!
+      btn.disabled = true
+      try {
+        const data = Object.fromEntries(new FormData(form))
+        const r = await fetch('/api/open-play-rsvp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(data),
+        })
+        const j = await r.json().catch(() => ({}))
+        if (r.ok && j.ok) { form.reset(); show(j.message || 'Thanks! Your RSVP is in.', 'ok'); return }
+        if (r.status === 400 || r.status === 410 || r.status === 429) { show(j.message || 'Please check the form.', 'error'); return }
+        throw new Error()
+      } catch {
+        show('Sorry, your RSVP didn’t send. Please try again in a moment or call (208) 381-0587.', 'error')
+      } finally {
+        btn.disabled = false
+      }
+    })
+  }
+</script>
+
+<style>
+  .ople { max-width: 1400px; margin: auto; padding: clamp(28px, 4vw, 48px) clamp(16px, 4vw, 48px) 8px; }
+  .ople[hidden] { display: none !important; }
+  .ople__card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: clamp(20px, 4vw, 48px);
+    align-items: center;
+    background: var(--surface-2);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 8px 8px 0 var(--ink);
+    padding: clamp(22px, 4vw, 44px);
+    overflow: hidden;
+  }
+  .ople__card::before, .ople__card::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .ople__card::before { width: 180px; height: 180px; background: var(--bl); opacity: .35; top: -80px; left: -60px; }
+  .ople__card::after { width: 140px; height: 140px; background: var(--o); opacity: .25; bottom: -70px; right: 30%; }
+  .ople__copy, .ople__side { position: relative; z-index: 1; }
+  .ople__badge {
+    display: inline-block; margin: 0 0 12px; padding: 6px 14px;
+    border: 2.5px solid var(--ink); border-radius: 999px; background: var(--o); color: var(--ink);
+    font-weight: 800; font-size: 0.9rem;
+  }
+  .ople__title { font-family: var(--display); font-weight: 800; line-height: .98; font-size: clamp(2.1rem, 4.6vw, 3.8rem); margin: 0; }
+  .ople__title span { display: block; color: var(--accent-text); }
+  .ople__tag { font-family: var(--display); font-weight: 700; font-size: 1.25rem; margin: 10px 0 0; }
+  .ople__body { font-size: 1.1rem; line-height: 1.55; margin: 12px 0 0; max-width: 56ch; }
+  .ople__cafe { display: inline-block; margin: 14px 0 0; padding: 8px 14px; background: var(--y); border: 2.5px solid var(--ink); border-radius: var(--radius-sm); font-weight: 700; }
+  .ople__where { margin: 12px 0 0; font-weight: 600; color: var(--muted); }
+  .ople__side {
+    display: grid; justify-items: center; gap: 16px; text-align: center;
+    background: var(--surface); border: 3px solid var(--ink); border-radius: var(--radius);
+    box-shadow: 5px 5px 0 var(--bl); padding: clamp(18px, 3vw, 30px);
+  }
+  .ople__price { display: flex; align-items: center; gap: 12px; }
+  .ople__price b { font-family: var(--display); font-size: clamp(3.2rem, 6vw, 4.8rem); line-height: 1; color: var(--accent-text); rotate: -4deg; display: inline-block; }
+  .ople__price span { font-weight: 800; text-align: left; line-height: 1.15; }
+  .ople__rsvp { justify-content: center; font-size: 1.15rem; padding: 16px 40px; background: var(--o); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-weight: 800; }
+  .ople__rsvp:hover { background: var(--y); }
+  .ople__hint { margin: 0; font-size: .95rem; color: var(--muted); font-weight: 600; }
+  @media (max-width: 860px) {
+    .ople__card { grid-template-columns: 1fr; }
+  }
+
+  .ople-dialog { margin: auto; padding: 0; border: none; background: transparent; max-width: min(480px, calc(100vw - 24px)); width: 100%; }
+  .ople-dialog::backdrop { background: rgba(20, 18, 58, .55); }
+  .ople-dialog__panel {
+    position: relative; background: var(--surface); border: 3px solid var(--ink); border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--o); padding: clamp(20px, 5vw, 32px);
+  }
+  .ople-dialog__close {
+    position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%;
+    border: 2.5px solid var(--ink); background: var(--cream); font-size: 1rem; cursor: pointer;
+  }
+  .ople-dialog h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.1rem); margin: 0; }
+  .ople-dialog__intro { margin: 6px 0 14px; color: var(--muted); font-weight: 500; }
+  .ople-dialog form { display: grid; gap: 14px; }
+  .ople-dialog__field { display: grid; gap: 6px; font-weight: 700; font-size: .95rem; }
+  .ople-dialog input {
+    font: inherit; font-weight: 500; font-size: 1.05rem; width: 100%; box-sizing: border-box;
+    padding: .75rem 1rem; border-radius: var(--radius-sm); border: 2.5px solid var(--ink); background: var(--cream); color: var(--ink);
+  }
+  .ople-dialog input:focus { outline: none; background: #fff; box-shadow: 3px 3px 0 var(--o); }
+  .ople-dialog__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .ople-dialog__submit { justify-content: center; }
+  .ople-dialog__status { margin: 0 0 12px; padding: .8rem 1rem; border-radius: var(--radius-sm); border: 2.5px solid var(--ink); background: var(--y); font-weight: 600; }
+  .ople-dialog__status[data-kind='error'] { background: #ffe1d9; }
+</style>
